@@ -6,8 +6,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Енергія Огородня 20Б v2.1</title>
+  <title>Енергія Огородня 20Б v2.3</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -78,7 +79,7 @@
       box-shadow: var(--shadow);
     }
 
-    .brand h1 { font-size: 1.2rem; font-weight: 700; }
+    .brand h1 { font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .brand small { color: var(--text-muted); font-size: 0.78rem; display: block; }
 
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -96,6 +97,7 @@
     .badge.role-admin { color: var(--accent); border-color: rgba(245, 158, 11, 0.45); }
 
     .btn-icon {
+      position: relative;
       border: 1px solid var(--border);
       background: var(--bg-card);
       color: var(--text);
@@ -104,6 +106,25 @@
       border-radius: 10px;
       cursor: pointer;
       font-size: 16px;
+      display: inline-grid;
+      place-items: center;
+    }
+
+    .notif-dot {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--err);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--bg);
     }
 
     .card {
@@ -161,6 +182,7 @@
     .c-night { color: var(--night); }
     .c-ok { color: var(--ok); }
     .c-err { color: var(--err); }
+    .c-warn { color: var(--warn); }
 
     label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
 
@@ -174,6 +196,7 @@
       font-size: 0.95rem;
       outline: none;
     }
+    input[type="range"] { padding: 0; accent-color: var(--night); cursor: pointer; }
     input:focus, textarea:focus, select:focus { border-color: var(--accent); }
 
     textarea {
@@ -197,6 +220,20 @@
       color: var(--err);
       background: rgba(239, 68, 68, 0.08);
     }
+
+    .insight-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .insight-item.warn { border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.08); }
+    .insight-item.ok { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.07); }
 
     .banner {
       padding: 12px 14px;
@@ -265,6 +302,18 @@
     .status-msg.ok { color: var(--ok); }
     .status-msg.err { color: var(--err); }
 
+    .ocr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .ocr-chip {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; }
@@ -284,7 +333,50 @@
       .history-cards { display: flex; }
     }
 
-    .photo-thumb { max-width: 120px; max-height: 90px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; display: block; margin-top: 8px; }
+    /* === Календар v2.3 === */
+    .cal-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-weekdays div { text-align: center; font-size: 0.74rem; color: var(--text-muted); font-weight: 600; padding-bottom: 4px; }
+    .cal-day {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .cal-day:hover { transform: scale(1.04); }
+    .cal-day.empty { background: transparent; border: none; cursor: default; }
+    .cal-day.low { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.5); }
+    .cal-day.mid { background: rgba(234, 179, 8, 0.18); border-color: rgba(234, 179, 8, 0.55); }
+    .cal-day.high { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.55); }
+    .cal-day .cal-val { font-size: 0.62rem; color: var(--text-muted); line-height: 1; margin-top: 2px; }
+    .cal-day .cal-cam { position: absolute; top: 2px; right: 3px; font-size: 0.62rem; }
+    .cal-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.76rem; color: var(--text-muted); margin-top: 10px; }
+
+    /* === Журнал змін v2.3 === */
+    .audit-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .audit-meta { font-size: 0.74rem; color: var(--text-muted); }
+
+    .photo-thumb { max-width: 140px; max-height: 100px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; display: block; margin-top: 8px; }
 
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
@@ -303,7 +395,7 @@
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-around;
-      padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+      padding: 8px 2px calc(8px + env(safe-area-inset-bottom));
       z-index: 50;
       backdrop-filter: blur(8px);
     }
@@ -315,14 +407,14 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
-      font-size: 0.7rem;
+      gap: 2px;
+      font-size: 0.65rem;
       cursor: pointer;
-      padding: 6px 10px;
+      padding: 6px 6px;
       border-radius: 12px;
-      min-width: 60px;
+      min-width: 52px;
     }
-    .nav-btn span.ico { font-size: 1.2rem; }
+    .nav-btn span.ico { font-size: 1.15rem; }
     .nav-btn.active { color: var(--accent); font-weight: 600; background: rgba(245, 158, 11, 0.08); }
 
     .auth-box { background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
@@ -341,7 +433,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 20px;
-      max-width: 420px;
+      max-width: 460px;
       width: 100%;
       box-shadow: var(--shadow);
       max-height: 90vh;
@@ -349,14 +441,17 @@
     }
     .modal-box h3 { font-size: 1.05rem; margin-bottom: 8px; }
     .modal-box p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 14px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 
     .hidden { display: none !important; }
 
     @media print {
-      .bottom-nav, header .header-actions, #readingForm, .no-print { display: none !important; }
+      .bottom-nav, header .header-actions, #readingForm, .no-print, .modal-overlay:not(.print-report-active) { display: none !important; }
       body { padding-bottom: 0; background: #fff; color: #000; }
       .card { box-shadow: none; border-color: #ccc; }
+      .modal-overlay.print-report-active { position: static; background: none; padding: 0; }
+      .modal-overlay.print-report-active .modal-box { max-width: 100%; box-shadow: none; border: none; color: #000; background: #fff; }
+      .modal-overlay.print-report-active .modal-actions { display: none !important; }
     }
   </style>
 </head>
@@ -366,8 +461,14 @@
       <div class="brand">
         <div class="logo">⚡</div>
         <div>
-          <h1>Енергія Огородня 20Б</h1>
-          <small>v2.1 • Спільний лічильник 1.8.1 / 1.8.2</small>
+          <h1>
+            Енергія Огородня 20Б
+            <button id="btnNotifCenter" class="btn-icon" style="width:32px;height:32px;font-size:14px;" title="Центр сповіщень" aria-label="Центр сповіщень">
+              🔔
+              <span id="notifCount" class="notif-dot hidden">0</span>
+            </button>
+          </h1>
+          <small>v2.3 • Спільний лічильник 1.8.1 / 1.8.2</small>
         </div>
       </div>
       <div class="header-actions">
@@ -481,9 +582,12 @@
               📸 Сфотографувати лічильник
               <input type="file" id="inpPhoto" accept="image/*" capture="environment" style="display:none;" />
             </label>
+            <button type="button" id="btnOcrPhoto" class="btn btn-secondary btn-sm hidden">🔍 Розпізнати цифри (OCR)</button>
             <button type="button" id="btnRemovePhoto" class="btn btn-danger btn-sm hidden">Видалити фото</button>
           </div>
           <img id="photoPreview" class="photo-thumb hidden" alt="Прев'ю фото лічильника" />
+          <div id="ocrStatus" class="status-msg" style="margin-top:6px;"></div>
+          <div id="ocrResults" class="ocr-chips hidden"></div>
 
           <div id="livePreview" class="live-preview hidden"></div>
           <div class="row-actions">
@@ -532,12 +636,77 @@
       </div>
     </section>
 
+    <!-- ЕНЕРГЕТИЧНИЙ ЦЕНТР: АНАЛІТИКА -->
+    <section id="tab-analytics" class="tab-panel">
+      <div class="card">
+        <h2><span>🤖 Розумний енергоаналітик</span></h2>
+        <div id="aiInsightsBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>📈 Прогноз на наступні 3 місяці</span>
+          <span id="forecastBadge" class="badge">Сценарій</span>
+        </h2>
+        <div id="forecastNote" class="status-msg" style="margin-top:0;margin-bottom:10px;"></div>
+        <div class="chart-box" style="height:220px;">
+          <canvas id="forecastChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>📉 Виявлення аномалій</span>
+          <div style="display:flex;align-items:center;gap:6px;font-size:0.8rem;color:var(--text-muted);">
+            <span>Поріг:</span>
+            <select id="anomalyThreshold" style="width:auto;padding:4px 8px;font-size:0.8rem;">
+              <option value="20">+20%</option>
+              <option value="30" selected>+30%</option>
+              <option value="50">+50%</option>
+              <option value="75">+75%</option>
+            </select>
+          </div>
+        </h2>
+        <div id="anomalyBox"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>💰 Калькулятор економії нічного тарифу</span></h2>
+        <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;">
+          Скільки можна заощадити, перенісши частину денного навантаження (пралка, бойлер, посудомийка) на нічний час (23:00–07:00):
+        </p>
+        <div style="display:flex;justify-content:space-between;font-size:0.86rem;margin-bottom:6px;">
+          <span>Перенесення на ніч: <strong id="calcShiftLabel" class="c-night">50 кВт·год</strong></span>
+          <span id="calcTariffInfo" style="color:var(--text-muted);">4.32 → 2.16 грн</span>
+        </div>
+        <input type="range" id="calcShiftRange" min="0" max="200" step="5" value="50" />
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="stat">
+            <div class="label">Економія за місяць</div>
+            <div id="calcMonthSave" class="value c-ok">108.00 грн</div>
+          </div>
+          <div class="stat">
+            <div class="label">Економія за рік</div>
+            <div id="calcYearSave" class="value c-ok">1296.00 грн</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>🏆 Енергетичні рекорди</span></h2>
+        <div id="recordsGrid" class="grid-2"></div>
+      </div>
+    </section>
+
     <!-- ІСТОРІЯ -->
     <section id="tab-history" class="tab-panel">
       <div class="card">
         <h2>
           <span>Історія замірів</span>
-          <button type="button" id="btnPrintPdf" class="btn btn-secondary btn-sm no-print">📄 PDF-звіт / Друк</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;" class="no-print">
+            <button type="button" id="btnSmartReportHist" class="btn btn-sm">🧾 Створити звіт</button>
+            <button type="button" id="btnPrintPdf" class="btn btn-secondary btn-sm">📄 Друк</button>
+          </div>
         </h2>
         <div class="table-wrap history-table-wrap">
           <table>
@@ -559,14 +728,48 @@
         </div>
         <div id="historyCards" class="history-cards"></div>
       </div>
+
+      <div class="card no-print">
+        <h2>
+          <span>🛡️ Журнал усіх змін (Історія активності)</span>
+          <span class="badge">Останні 30</span>
+        </h2>
+        <div id="auditLogBox"></div>
+      </div>
     </section>
 
     <!-- АРХІВ -->
     <section id="tab-archive" class="tab-panel">
       <div class="card">
         <h2>
+          <span>📊 Енергетичний календар</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="calPrev" class="btn btn-secondary btn-sm">◀</button>
+            <strong id="calMonthLabel" style="min-width:80px;text-align:center;font-size:0.9rem;">—</strong>
+            <button type="button" id="calNext" class="btn btn-secondary btn-sm">▶</button>
+          </div>
+        </h2>
+        <div class="cal-weekdays">
+          <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Нд</div>
+        </div>
+        <div id="calGrid" class="cal-grid"></div>
+        <div class="cal-legend">
+          <span>🟢 Низьке</span>
+          <span>🟡 Середнє</span>
+          <span>🔴 Високе</span>
+          <span>📸 Фото лічильника</span>
+          <span style="margin-left:auto;">*Між замірами — приблизні значення</span>
+        </div>
+        <div id="calDayInfo" class="status-msg" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>
           <span>Архів по місяцях (пропорційний розподіл)</span>
-          <button type="button" id="btnPrintArchive" class="btn btn-secondary btn-sm no-print">📄 Друк</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;" class="no-print">
+            <button type="button" id="btnSmartReportArch" class="btn btn-sm">🧾 Створити звіт</button>
+            <button type="button" id="btnPrintArchive" class="btn btn-secondary btn-sm">📄 Друк</button>
+          </div>
         </h2>
         <div class="table-wrap">
           <table>
@@ -723,7 +926,7 @@
     </section>
   </div>
 
-  <!-- Модальне вікно -->
+  <!-- Модальне вікно підтвердження -->
   <div id="confirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
     <div class="modal-box">
       <h3 id="confirmTitle">Підтвердження</h3>
@@ -736,8 +939,39 @@
     </div>
   </div>
 
+  <!-- Модальне вікно Центру сповіщень v2.3 -->
+  <div id="notifModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">🔔 Центр сповіщень</h3>
+        <button id="btnClearNotifs" type="button" class="btn btn-secondary btn-sm">Очистити</button>
+      </div>
+      <div id="notifList" style="max-height:55vh;overflow-y:auto;"></div>
+      <div class="modal-actions">
+        <button id="btnCloseNotif" type="button" class="btn btn-sm">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальне вікно Розумного звіту v2.3 -->
+  <div id="reportModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <h3 style="margin:0;">🧾 Розумний місячний звіт</h3>
+        <select id="reportMonthSelect" style="width:auto;padding:5px 8px;font-size:0.84rem;" class="no-print"></select>
+      </div>
+      <div id="reportContent"></div>
+      <div class="modal-actions">
+        <a id="btnReportViber" href="#" class="btn btn-viber btn-sm">💜 У Viber</a>
+        <button id="btnReportPrint" type="button" class="btn btn-sm">📄 Зберегти PDF / Друк</button>
+        <button id="btnCloseReport" type="button" class="btn btn-secondary btn-sm">Закрити</button>
+      </div>
+    </div>
+  </div>
+
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="home"><span class="ico">🏠</span>Головна</button>
+    <button class="nav-btn" data-tab="analytics"><span class="ico">🧠</span>Аналітика</button>
     <button class="nav-btn" data-tab="history"><span class="ico">📈</span>Історія</button>
     <button class="nav-btn" data-tab="archive"><span class="ico">🗂</span>Архів</button>
     <button class="nav-btn" data-tab="members"><span class="ico">👥</span>Учасники</button>
@@ -803,6 +1037,8 @@
     const LS_READINGS = "energy_ogorodnya_readings";
     const LS_TARIFFS = "energy_ogorodnya_tariffs";
     const LS_PREFS = "energy_ogorodnya_prefs";
+    const LS_AUDIT = "energy_ogorodnya_audit";
+    const LS_NOTIFS = "energy_ogorodnya_notifs";
     const LS_FB_CONFIG = "energy_ogorodnya_fb_config";
     const LS_FB_CLEARED = "energy_ogorodnya_fb_cleared";
     const LS_THEME = "energy_ogorodnya_theme";
@@ -821,12 +1057,16 @@
     let readings = loadJson(LS_READINGS, []);
     let tariffs = loadJson(LS_TARIFFS, { day: 4.32, night: 2.16 });
     let prefs = loadJson(LS_PREFS, { budget: 1000, reminderDays: 7 });
+    let auditLogs = loadJson(LS_AUDIT, []);
+    let notifications = loadJson(LS_NOTIFS, []);
     let members = [];
     let invites = [];
 
     let chartMode = "intervals";
-    let compareMode = "same"; // "same" | "full"
+    let compareMode = "same";
     let chartInstance = null;
+    let forecastChartInstance = null;
+    let calYm = new Date().toISOString().slice(0, 7);
     let editingDate = null;
     let editingBaseVersion = null;
     let currentPhotoDataUrl = null;
@@ -863,11 +1103,18 @@
       localStorage.setItem(LS_READINGS, JSON.stringify(readings));
       localStorage.setItem(LS_TARIFFS, JSON.stringify(tariffs));
       localStorage.setItem(LS_PREFS, JSON.stringify(prefs));
+      localStorage.setItem(LS_AUDIT, JSON.stringify(auditLogs.slice(0, 100)));
+      localStorage.setItem(LS_NOTIFS, JSON.stringify(notifications.slice(0, 50)));
     }
 
     function setMsg(el, text, kind = "") {
       el.textContent = text;
       el.className = "status-msg" + (kind ? ` ${kind}` : "");
+    }
+
+    function shortUser(email) {
+      if (!email) return "Локально";
+      return email.includes("@") ? email.split("@")[0] : email;
     }
 
     function showConfirm(title, text, extraHtml = "", hideCancel = false) {
@@ -890,9 +1137,106 @@
       });
     }
 
+    // === v2.3: Сповіщення та Журнал активності ===
+    function pushNotif(title, text, kind = "info") {
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      notifications.unshift({ id, title, text, kind, ts: new Date().toISOString(), read: false });
+      notifications = notifications.slice(0, 50);
+      saveLocal();
+      updateNotifBadge();
+    }
+
+    function updateNotifBadge() {
+      const unread = notifications.filter((n) => !n.read).length;
+      const badge = $("#notifCount");
+      if (unread > 0) {
+        badge.textContent = unread > 9 ? "9+" : unread;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function renderNotifModal() {
+      const list = $("#notifList");
+      if (!notifications.length) {
+        list.innerHTML = `<div style="color:var(--text-muted);text-align:center;padding:16px;">Немає нових сповіщень</div>`;
+        return;
+      }
+      list.innerHTML = notifications.map((n) => `
+        <div class="insight-item ${n.kind === "warn" ? "warn" : n.kind === "ok" ? "ok" : ""}" style="margin-bottom:8px;">
+          <div>
+            <strong>${n.title}</strong><br/>
+            <span style="font-size:0.84rem;">${n.text}</span><br/>
+            <span class="audit-meta">${n.ts.slice(0, 16).replace("T", " ")}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function addAuditLog(action, targetDate, summary, prevSnapshot = null) {
+      const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const entry = {
+        id,
+        ts: new Date().toISOString(),
+        actor: currentUser?.email || "local",
+        action,
+        targetDate: targetDate || "",
+        summary,
+        prevSnapshot
+      };
+      auditLogs.unshift(entry);
+      auditLogs = auditLogs.slice(0, 100);
+      saveLocal();
+      if (db && currentUser) {
+        try { await setDoc(doc(db, "energy_audit", id), entry); } catch {}
+      }
+      renderAuditLog();
+    }
+
+    function renderAuditLog() {
+      const box = $("#auditLogBox");
+      if (!box) return;
+      const isAdmin = !db || !currentUser || userRole === "admin";
+      if (!auditLogs.length) {
+        box.innerHTML = `<div style="color:var(--text-muted);text-align:center;padding:10px;font-size:0.85rem;">Журнал змін поки порожній</div>`;
+        return;
+      }
+      box.innerHTML = auditLogs.slice(0, 30).map((a) => {
+        const timeStr = (a.ts || "").slice(11, 16);
+        const dateStr = (a.ts || "").slice(0, 10);
+        const canRestore = isAdmin && a.prevSnapshot && a.prevSnapshot.date && isNum(a.prevSnapshot.day) && isNum(a.prevSnapshot.night);
+        return `
+          <div class="audit-item">
+            <div>
+              <div><strong>${timeStr}</strong> • <strong>${shortUser(a.actor)}</strong>: ${a.summary}</div>
+              <div class="audit-meta">${dateStr}${a.prevSnapshot ? ` • Було: Д ${a.prevSnapshot.day} / Н ${a.prevSnapshot.night}` : ""}</div>
+            </div>
+            ${canRestore ? `<button type="button" class="btn btn-secondary btn-sm" data-restore="${a.id}">↩ Відновити</button>` : ""}
+          </div>`;
+      }).join("");
+      box.querySelectorAll("[data-restore]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const item = auditLogs.find((x) => x.id === b.dataset.restore);
+          if (!item?.prevSnapshot) return;
+          if (!(await showConfirm("Відновити запис?", `Повернути замір ${item.prevSnapshot.date} (Д: ${item.prevSnapshot.day}, Н: ${item.prevSnapshot.night})?`))) return;
+          editingDate = item.prevSnapshot.date;
+          editingBaseVersion = null;
+          await saveReading({ ...item.prevSnapshot }, true);
+          editingDate = null;
+          pushNotif("↩ Запис відновлено", `Відновлено показники за ${item.prevSnapshot.date}`, "ok");
+        });
+      });
+    }
+
     function sortReadings() { readings.sort((a, b) => a.date.localeCompare(b.date)); }
     function diffDays(d1, d2) { return Math.round((new Date(d2 + "T00:00:00") - new Date(d1 + "T00:00:00")) / 86400000); }
     function addDays(dateStr, n) { const d = new Date(dateStr + "T00:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+    function addMonths(ym, delta) {
+      const [y, m] = ym.split("-").map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
     function daysInMonth(ym) { const [y, m] = ym.split("-").map(Number); return new Date(y, m, 0).getDate(); }
 
     function computeIntervals() {
@@ -957,6 +1301,338 @@
       return res;
     }
 
+    // === v2.3: Енергетичний календар ===
+    function renderCalendar(daily) {
+      $("#calMonthLabel").textContent = calYm;
+      const grid = $("#calGrid");
+      const info = $("#calDayInfo");
+      grid.innerHTML = "";
+      const [y, m] = calYm.split("-").map(Number);
+      const totalDays = new Date(y, m, 0).getDate();
+      const firstWeekday = (new Date(y, m - 1, 1).getDay() + 6) % 7; // Пн = 0
+
+      const vals = [];
+      for (let d = 1; d <= totalDays; d++) {
+        const key = `${calYm}-${String(d).padStart(2, "0")}`;
+        if (daily[key]) vals.push(daily[key].day + daily[key].night);
+      }
+      const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      const photoDates = new Set(readings.filter((r) => r.photo).map((r) => r.date));
+
+      for (let i = 0; i < firstWeekday; i++) {
+        const empty = document.createElement("div");
+        empty.className = "cal-day empty";
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= totalDays; d++) {
+        const key = `${calYm}-${String(d).padStart(2, "0")}`;
+        const cell = document.createElement("div");
+        const entry = daily[key];
+        const hasPhoto = photoDates.has(key);
+        let cls = "cal-day";
+        let kwh = 0;
+        if (entry) {
+          kwh = entry.day + entry.night;
+          if (avg > 0) {
+            cls += kwh <= avg * 0.85 ? " low" : kwh >= avg * 1.15 ? " high" : " mid";
+          } else {
+            cls += " mid";
+          }
+        }
+        cell.className = cls;
+        cell.innerHTML = `${hasPhoto ? `<span class="cal-cam">📸</span>` : ""}<strong>${d}</strong>${entry ? `<span class="cal-val">${kwh.toFixed(1)}</span>` : ""}`;
+        cell.addEventListener("click", () => {
+          if (entry) {
+            info.textContent = `${key}: ≈ ${kwh.toFixed(2)} кВт·год (Д: ${entry.day.toFixed(1)}, Н: ${entry.night.toFixed(1)}, ~${entry.cost.toFixed(2)} грн)${hasPhoto ? " • 📸 Є фото лічильника" : ""}`;
+          } else {
+            info.textContent = `${key}: немає розрахованих даних.${hasPhoto ? " 📸 Є фото лічильника." : ""}`;
+          }
+        });
+        grid.appendChild(cell);
+      }
+    }
+
+    // === v2.3: Розумний місячний звіт ===
+    function openSmartReport(targetYm = null) {
+      const intervals = computeIntervals();
+      const { monthly } = computeMonthlyAndDaily(intervals);
+      const sel = $("#reportMonthSelect");
+      const monthsList = monthly.length ? monthly.map((m) => m.ym) : [new Date().toISOString().slice(0, 7)];
+      sel.innerHTML = monthsList.map((ym) => `<option value="${ym}">${ym}</option>`).join("");
+      const chosen = targetYm && monthsList.includes(targetYm) ? targetYm : monthsList[0];
+      sel.value = chosen;
+      renderSmartReport(chosen, intervals, monthly);
+      $("#reportModal").classList.remove("hidden");
+      $("#reportModal").classList.add("print-report-active");
+    }
+
+    function renderSmartReport(ym, intervals, monthly) {
+      const mData = monthly.find((m) => m.ym === ym) || { ym, days: 0, day: 0, night: 0, cost: 0, costDay: 0, costNight: 0 };
+      const prevM = monthly.find((m) => m.ym < ym) || null;
+      const inMonthReadings = readings.filter((r) => r.date.startsWith(ym)).sort((a, b) => a.date.localeCompare(b.date));
+      const firstR = inMonthReadings[0];
+      const lastR = inMonthReadings[inMonthReadings.length - 1];
+      const authors = [...new Set(inMonthReadings.map((r) => shortUser(r.updatedBy || r.createdBy)))];
+      const totKwh = mData.day + mData.night;
+
+      let cmpText = "немає даних за попередній місяць";
+      if (prevM && prevM.cost > 0) {
+        const diff = mData.cost - prevM.cost;
+        const pct = (diff / prevM.cost) * 100;
+        cmpText = `${diff >= 0 ? "+" : ""}${diff.toFixed(2)} грн (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}% до ${prevM.ym})`;
+      }
+
+      $("#reportContent").innerHTML = `
+        <div class="stat" style="margin-bottom:10px;">
+          <div class="label">Період обліку</div>
+          <div class="value">${ym}</div>
+          <div class="sub">Охоплено днів: ${mData.days}</div>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="stat">
+            <div class="label">Денне споживання (1.8.1)</div>
+            <div class="value c-day">${mData.day.toFixed(1)} кВт·год</div>
+            <div class="sub">${mData.costDay.toFixed(2)} грн</div>
+          </div>
+          <div class="stat">
+            <div class="label">Нічне споживання (1.8.2)</div>
+            <div class="value c-night">${mData.night.toFixed(1)} кВт·год</div>
+            <div class="sub">${mData.costNight.toFixed(2)} грн</div>
+          </div>
+        </div>
+        <div class="stat" style="margin-bottom:10px;">
+          <div class="label">Разом до сплати (приблизно)</div>
+          <div class="value c-ok">${mData.cost.toFixed(2)} грн</div>
+          <div class="sub">Всього: ${totKwh.toFixed(1)} кВт·год • Порівняння: ${cmpText}</div>
+        </div>
+        <div style="font-size:0.84rem;color:var(--text-muted);line-height:1.6;">
+          <div><strong>Початкові показники:</strong> ${firstR ? `${firstR.date} — Д: ${firstR.day}, Н: ${firstR.night}` : "—"}</div>
+          <div><strong>Кінцеві показники:</strong> ${lastR ? `${lastR.date} — Д: ${lastR.day}, Н: ${lastR.night}` : "—"}</div>
+          <div><strong>Хто вносив показники:</strong> ${authors.length ? authors.join(", ") : "—"}</div>
+        </div>
+      `;
+
+      const viberSummary = `⚡ Звіт «Енергія Огородня 20Б» за ${ym}\n` +
+        `День: ${mData.day.toFixed(1)} кВт·год (${mData.costDay.toFixed(2)} грн)\n` +
+        `Ніч: ${mData.night.toFixed(1)} кВт·год (${mData.costNight.toFixed(2)} грн)\n` +
+        `Разом: ${totKwh.toFixed(1)} кВт·год — ${mData.cost.toFixed(2)} грн\n` +
+        `Порівняння: ${cmpText}`;
+      $("#btnReportViber").href = `viber://forward?text=${encodeURIComponent(viberSummary)}`;
+    }
+
+    // === v2.3: Прогноз на 3 місяці ===
+    function renderForecastChart(intervals, monthly) {
+      const ctx = $("#forecastChart").getContext("2d");
+      if (forecastChartInstance) forecastChartInstance.destroy();
+      const note = $("#forecastNote");
+      const badge = $("#forecastBadge");
+
+      const recentInts = intervals.filter((x) => x.days > 0).slice(-4);
+      if (!recentInts.length) {
+        badge.textContent = "Мало даних";
+        note.textContent = "Додайте щонайменше 2 заміри для побудови приблизного сценарію.";
+        return;
+      }
+
+      const fullMonths = monthly.filter((m) => m.days >= 15);
+      const isApprox = fullMonths.length < 2;
+      badge.textContent = isApprox ? "Приблизний сценарій" : "На основі історії";
+
+      const sumDays = recentInts.reduce((s, x) => s + x.days, 0);
+      const avgCostPerDay = sumDays > 0 ? recentInts.reduce((s, x) => s + x.cost, 0) / sumDays : 0;
+      const ymNow = new Date().toISOString().slice(0, 7);
+
+      let trend = 0;
+      if (!isApprox) {
+        const asc = [...fullMonths].sort((a, b) => a.ym.localeCompare(b.ym));
+        const last = asc[asc.length - 1].cost;
+        const prev = asc[asc.length - 2].cost;
+        trend = prev > 0 ? Math.max(-0.15, Math.min(0.15, (last - prev) / prev)) : 0;
+      }
+
+      const labels = [], data = [];
+      for (let i = 1; i <= 3; i++) {
+        const nextYm = addMonths(ymNow, i);
+        const base = avgCostPerDay * daysInMonth(nextYm);
+        const val = base * Math.pow(1 + trend * 0.5, i);
+        labels.push(nextYm);
+        data.push(+val.toFixed(0));
+      }
+
+      note.textContent = isApprox
+        ? "Даних за повні місяці ще мало — це приблизний сценарій за середнім добовим споживанням останніх замірів."
+        : `Розраховано з урахуванням динаміки останніх місяців (${(trend * 100 >= 0 ? "+" : "") + (trend * 100).toFixed(1)}%).`;
+
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      forecastChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Очікувані витрати (грн)",
+            data,
+            backgroundColor: ["#38bdf8", "#818cf8", "#a855f7"],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: isLight ? "#475569" : "#94a3b8" }, grid: { display: false } },
+            y: { ticks: { color: isLight ? "#475569" : "#94a3b8" }, grid: { color: isLight ? "rgba(148,163,184,0.25)" : "rgba(148,163,184,0.12)" } }
+          },
+          plugins: { legend: { labels: { color: isLight ? "#475569" : "#94a3b8" } } }
+        }
+      });
+    }
+
+    // === ЕНЕРГЕТИЧНИЙ ЦЕНТР: Аналітика, Аномалії, Рекорди, Калькулятор ===
+    function updateSavingsCalc() {
+      const shift = parseFloat($("#calcShiftRange").value) || 0;
+      const diff = Math.max(0, tariffs.day - tariffs.night);
+      const mSave = shift * diff;
+      const ySave = mSave * 12;
+      $("#calcShiftLabel").textContent = `${shift} кВт·год`;
+      $("#calcTariffInfo").textContent = `${tariffs.day.toFixed(2)} → ${tariffs.night.toFixed(2)} грн`;
+      $("#calcMonthSave").textContent = `${mSave.toFixed(2)} грн`;
+      $("#calcYearSave").textContent = `${ySave.toFixed(2)} грн`;
+    }
+
+    function renderAnalytics(intervals, monthly) {
+      const validInts = intervals.filter((x) => x.days > 0);
+      const aiBox = $("#aiInsightsBox");
+      const anomBox = $("#anomalyBox");
+      const recGrid = $("#recordsGrid");
+
+      if (validInts.length < 2) {
+        aiBox.innerHTML = `<div class="insight-item"><span>ℹ️</span><div>Додайте щонайменше 3 заміри (2 інтервали), щоб аналітик міг порівняти динаміку споживання.</div></div>`;
+      } else {
+        const last = validInts[validInts.length - 1];
+        const prev = validInts[validInts.length - 2];
+        const insights = [];
+
+        const avgPct = prev.avgKwh > 0 ? ((last.avgKwh - prev.avgKwh) / prev.avgKwh) * 100 : 0;
+        if (avgPct > 5) {
+          insights.push({ cls: "warn", icon: "⚡", text: `Середнє споживання зросло на <strong>${avgPct.toFixed(1)}%</strong> (${prev.avgKwh.toFixed(1)} → ${last.avgKwh.toFixed(1)} кВт·год/добу).` });
+        } else if (avgPct < -5) {
+          insights.push({ cls: "ok", icon: "🌿", text: `Середнє споживання знизилося на <strong>${Math.abs(avgPct).toFixed(1)}%</strong> (${prev.avgKwh.toFixed(1)} → ${last.avgKwh.toFixed(1)} кВт·год/добу).` });
+        } else {
+          insights.push({ cls: "", icon: "📊", text: `Середнє споживання стабільне: близько <strong>${last.avgKwh.toFixed(1)} кВт·год/добу</strong>.` });
+        }
+
+        const lastTot = last.dDay + last.dNight;
+        const prevTot = prev.dDay + prev.dNight;
+        const lastNightShare = lastTot > 0 ? (last.dNight / lastTot) * 100 : 0;
+        const prevNightShare = prevTot > 0 ? (prev.dNight / prevTot) * 100 : 0;
+        const nightSave = last.dNight * Math.max(0, last.tDay - last.tNight);
+
+        if (lastNightShare - prevNightShare >= 2) {
+          insights.push({ cls: "ok", icon: "🌙", text: `Частка нічного споживання зросла з <strong>${prevNightShare.toFixed(0)}%</strong> до <strong>${lastNightShare.toFixed(0)}%</strong>.` });
+        } else if (prevNightShare - lastNightShare >= 2) {
+          insights.push({ cls: "warn", icon: "☀️", text: `Частка нічного споживання впала з <strong>${prevNightShare.toFixed(0)}%</strong> до <strong>${lastNightShare.toFixed(0)}%</strong>.` });
+        } else {
+          insights.push({ cls: "", icon: "🌙", text: `Частка нічного тарифу стабільна: <strong>${lastNightShare.toFixed(0)}%</strong>.` });
+        }
+
+        insights.push({ cls: "ok", icon: "💰", text: `Завдяки нічному тарифу за останній інтервал (${last.days} дн.) зекономлено <strong>${nightSave.toFixed(2)} грн</strong>.` });
+
+        const tip = avgPct > 10
+          ? "Рекомендація: перевірити причину зростання добового споживання (обігрівачі, бойлер, сезонне похолодання)."
+          : lastNightShare < 30
+            ? "Рекомендація: спробуйте перенести прання або нагрів води після 23:00 для більшої економії."
+            : "Рекомендація: продовжуйте тримати високу частку нічного тарифу — це оптимальний режим.";
+        insights.push({ cls: "", icon: "💡", text: tip });
+
+        aiBox.innerHTML = insights.map((i) => `<div class="insight-item ${i.cls}"><span>${i.icon}</span><div>${i.text}</div></div>`).join("");
+      }
+
+      const threshold = parseFloat($("#anomalyThreshold").value) || 30;
+      if (validInts.length < 2) {
+        anomBox.innerHTML = `<div class="insight-item"><span>ℹ️</span><div>Недостатньо даних для пошуку аномалій (потрібно мінімум 2 інтервали).</div></div>`;
+      } else {
+        const last = validInts[validInts.length - 1];
+        const baselineInts = validInts.slice(0, -1);
+        const baseAvg = baselineInts.reduce((s, x) => s + x.avgKwh, 0) / baselineInts.length;
+        const diffPct = baseAvg > 0 ? ((last.avgKwh - baseAvg) / baseAvg) * 100 : 0;
+
+        if (diffPct >= threshold) {
+          anomBox.innerHTML = `
+            <div class="insight-item warn">
+              <span>⚠️</span>
+              <div>
+                <strong>Незвично велике споживання!</strong><br/>
+                Зазвичай: <strong>${baseAvg.toFixed(1)} кВт·год/добу</strong>.<br/>
+                Останній інтервал (${last.date}): <strong>${last.avgKwh.toFixed(1)} кВт·год/добу</strong> (<strong class="c-err">+${diffPct.toFixed(1)}%</strong>).
+              </div>
+            </div>`;
+        } else {
+          anomBox.innerHTML = `
+            <div class="insight-item ok">
+              <span>✅</span>
+              <div>
+                <strong>Аномалій не виявлено.</strong><br/>
+                Останній інтервал: ${last.avgKwh.toFixed(1)} кВт·год/добу (базове середнє: ${baseAvg.toFixed(1)}, відхилення: ${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(1)}%, поріг: +${threshold}%).
+              </div>
+            </div>`;
+        }
+      }
+
+      if (!validInts.length) {
+        recGrid.innerHTML = `<div class="stat" style="grid-column:1/-1;color:var(--text-muted);text-align:center;">Замірів ще немає</div>`;
+      } else {
+        const maxDayInt = [...validInts].sort((a, b) => b.avgKwh - a.avgKwh)[0];
+        const bestNightInt = [...validInts].map((x) => {
+          const tot = x.dDay + x.dNight;
+          return { ...x, nightPct: tot > 0 ? (x.dNight / tot) * 100 : 0 };
+        }).sort((a, b) => b.nightPct - a.nightPct)[0];
+
+        const fullMonths = monthly.filter((m) => m.days >= 10);
+        const ecoPool = fullMonths.length ? fullMonths : monthly;
+        const ecoMonth = [...ecoPool].sort((a, b) => ((a.day + a.night) / a.days) - ((b.day + b.night) / b.days))[0];
+        const pricyMonth = [...monthly].sort((a, b) => b.cost - a.cost)[0];
+
+        let maxDrop = null;
+        const mAsc = [...monthly].sort((a, b) => a.ym.localeCompare(b.ym));
+        for (let i = 1; i < mAsc.length; i++) {
+          const d = mAsc[i - 1].cost - mAsc[i].cost;
+          if (d > 0 && (!maxDrop || d > maxDrop.drop)) maxDrop = { ym: mAsc[i].ym, prev: mAsc[i - 1].ym, drop: d };
+        }
+
+        recGrid.innerHTML = `
+          <div class="stat">
+            <div class="label">⚡ Найбільше за добу</div>
+            <div class="value c-err">${maxDayInt.avgKwh.toFixed(1)} кВт·год</div>
+            <div class="sub">Інтервал до ${maxDayInt.date}</div>
+          </div>
+          <div class="stat">
+            <div class="label">🌿 Найекономніший місяць</div>
+            <div class="value c-ok">${ecoMonth ? ecoMonth.ym : "—"}</div>
+            <div class="sub">${ecoMonth ? `${((ecoMonth.day + ecoMonth.night) / ecoMonth.days).toFixed(1)} кВт·год/добу` : "—"}</div>
+          </div>
+          <div class="stat">
+            <div class="label">🌙 Макс. частка ночі</div>
+            <div class="value c-night">${bestNightInt.nightPct.toFixed(0)}%</div>
+            <div class="sub">Інтервал до ${bestNightInt.date}</div>
+          </div>
+          <div class="stat">
+            <div class="label">💰 Найдорожчий місяць</div>
+            <div class="value">${pricyMonth ? pricyMonth.cost.toFixed(0) + " грн" : "—"}</div>
+            <div class="sub">${pricyMonth ? pricyMonth.ym : "—"}</div>
+          </div>
+          <div class="stat" style="grid-column:1/-1;">
+            <div class="label">📉 Найбільше зниження витрат</div>
+            <div class="value c-ok">${maxDrop ? `-${maxDrop.drop.toFixed(2)} грн` : "—"}</div>
+            <div class="sub">${maxDrop ? `${maxDrop.prev} → ${maxDrop.ym}` : "Потрібно щонайменше 2 місяці"}</div>
+          </div>
+        `;
+      }
+
+      renderForecastChart(intervals, monthly);
+      updateSavingsCalc();
+    }
+
     function updateRoleUI() {
       const isAdmin = !db || !currentUser || userRole === "admin";
       $("#btnCreateInvite").classList.toggle("hidden", !isAdmin || !db || !currentUser);
@@ -1007,6 +1683,7 @@
     function renderAll() {
       updateRoleUI();
       updatePlaceholders();
+      updateNotifBadge();
       const intervals = computeIntervals();
       const { monthly, daily } = computeMonthlyAndDaily(intervals);
       const isAdmin = !db || !currentUser || userRole === "admin";
@@ -1037,7 +1714,6 @@
         $("#statAvgTrend").textContent = "Середнє: 0.0 кВт·год/д";
       }
 
-      // Порівняння місяців (однакові дні або увесь місяць)
       if (prevM && prevM.cost > 0 && curM.days > 0) {
         const useSame = compareMode === "same";
         const cData = useSame ? sumSamePeriod(daily, ymNow, curDayOfMonth) : curM;
@@ -1118,7 +1794,7 @@
       } else {
         for (const it of [...intervals].reverse()) {
           const author = it.updatedBy || it.createdBy || "—";
-          const shortAuthor = author.includes("@") ? author.split("@")[0] : author;
+          const sAuthor = shortUser(author);
           const photoBtn = it.photo ? `<button class="btn btn-secondary btn-sm" data-photo="${it.date}" title="Фото">📸</button>` : "";
           const delBtn = isAdmin ? `<button class="btn btn-danger" data-del="${it.date}" title="Видалити">🗑</button>` : "";
 
@@ -1131,7 +1807,7 @@
             <td>${it.days ? "+" + it.dDay.toFixed(1) : "—"}</td>
             <td>${it.days ? "+" + it.dNight.toFixed(1) : "—"}</td>
             <td><strong>${it.days ? it.cost.toFixed(2) + " грн" : "База"}</strong></td>
-            <td style="font-size:0.78rem;color:var(--text-muted);">${shortAuthor}</td>
+            <td style="font-size:0.78rem;color:var(--text-muted);">${sAuthor}</td>
             <td style="display:flex;gap:4px;">${photoBtn}<button class="btn btn-edit" data-edit="${it.date}">✏️</button>${delBtn}</td>
           `;
           hBody.appendChild(tr);
@@ -1149,7 +1825,7 @@
               <div>Днів: <strong>${it.days || "—"}</strong></div>
               <div>Версія: v${it.version || 1}</div>
             </div>
-            <div class="h-card-meta">Автор: ${shortAuthor}${it.updatedAt ? ` • ${it.updatedAt.slice(0, 16).replace("T", " ")}` : ""}</div>
+            <div class="h-card-meta">Автор: ${sAuthor}${it.updatedAt ? ` • ${it.updatedAt.slice(0, 16).replace("T", " ")}` : ""}</div>
             <div class="h-card-actions">${photoBtn}<button class="btn btn-edit" data-edit="${it.date}">✏️ Редагувати</button>${delBtn}</div>
           `;
           hCards.appendChild(card);
@@ -1180,6 +1856,9 @@
         }
       }
 
+      renderCalendar(daily);
+      renderAuditLog();
+      renderAnalytics(intervals, monthly);
       renderMembers();
       renderChart(intervals, monthly);
       updateLivePreview();
@@ -1245,6 +1924,9 @@
       $("#photoPreview").src = currentPhotoDataUrl || "";
       $("#photoPreview").classList.toggle("hidden", !currentPhotoDataUrl);
       $("#btnRemovePhoto").classList.toggle("hidden", !currentPhotoDataUrl);
+      $("#btnOcrPhoto").classList.toggle("hidden", !currentPhotoDataUrl);
+      $("#ocrResults").classList.add("hidden");
+      setMsg($("#ocrStatus"), "");
       $("#formTitle").textContent = `Редагування (${dateStr}, v${editingBaseVersion})`;
       $("#btnSaveReading").textContent = "💾 Оновити замір";
       $("#btnCancelEdit").classList.remove("hidden");
@@ -1267,6 +1949,9 @@
       $("#inpPhoto").value = "";
       $("#photoPreview").classList.add("hidden");
       $("#btnRemovePhoto").classList.add("hidden");
+      $("#btnOcrPhoto").classList.add("hidden");
+      $("#ocrResults").classList.add("hidden");
+      setMsg($("#ocrStatus"), "");
       $("#formTitle").textContent = "Новий замір";
       $("#btnSaveReading").textContent = "💾 Зберегти замір";
       $("#btnCancelEdit").classList.add("hidden");
@@ -1312,12 +1997,12 @@
       });
     }
 
-    async function saveReading(rec) {
+    async function saveReading(rec, isRestore = false) {
       const now = new Date().toISOString();
       const author = currentUser?.email || "local";
       const existing = readings.find((r) => r.date === (editingDate || rec.date));
 
-      if (editingDate && existing && editingBaseVersion !== null && (existing.version || 1) !== editingBaseVersion) {
+      if (!isRestore && editingDate && existing && editingBaseVersion !== null && (existing.version || 1) !== editingBaseVersion) {
         const diffHtml = `<div style="font-size:0.84rem;background:var(--bg-input);padding:10px;border-radius:8px;">
           <div><strong>На сервері (v${existing.version || 1}):</strong> Д ${existing.day} / Н ${existing.night}</div>
           <div><strong>Твої зміни:</strong> Д ${rec.day} / Н ${rec.night}</div>
@@ -1345,25 +2030,53 @@
         saveLocal();
         renderAll();
       }
+
+      if (isRestore) {
+        await addAuditLog("restore", rec.date, `відновив запис за ${rec.date} (Д: ${rec.day}, Н: ${rec.night})`);
+      } else if (existing) {
+        await addAuditLog("edit", rec.date, `відредагував ${rec.date} (Д: ${rec.day}, Н: ${rec.night})`, { date: existing.date, day: existing.day, night: existing.night, tDay: existing.tDay, tNight: existing.tNight });
+        pushNotif("✏️ Змінено запис", `${shortUser(author)} оновив показники за ${rec.date}`, "info");
+      } else {
+        await addAuditLog("add", rec.date, `додав замір за ${rec.date} (Д: ${rec.day}, Н: ${rec.night})`);
+        pushNotif("🆕 Новий замір", `${shortUser(author)} додав показники за ${rec.date} (Д: ${rec.day}, Н: ${rec.night})`, "ok");
+      }
+
+      // Перевірка бюджету
+      const { monthly } = computeMonthlyAndDaily(computeIntervals());
+      const curM = monthly.find((m) => m.ym === new Date().toISOString().slice(0, 7));
+      if (curM && isNum(prefs.budget) && curM.cost > prefs.budget) {
+        pushNotif("⚠️ Перевищено бюджет", `Витрати за місяць (${curM.cost.toFixed(0)} грн) перевищили ліміт ${prefs.budget} грн.`, "warn");
+      }
+
       return true;
     }
 
     async function deleteReading(dateStr) {
       if (!(await showConfirm("Видалити замір?", `Запис за ${dateStr} буде видалено.`))) return;
+      const existing = readings.find((r) => r.date === dateStr);
       try {
         if (db && currentUser) await deleteDoc(doc(db, "energy_readings", dateStr));
         else { readings = readings.filter((r) => r.date !== dateStr); saveLocal(); renderAll(); }
+        if (existing) {
+          await addAuditLog("delete", dateStr, `видалив замір за ${dateStr}`, { date: existing.date, day: existing.day, night: existing.night, tDay: existing.tDay, tNight: existing.tNight });
+          pushNotif("🗑 Видалено замір", `${shortUser(currentUser?.email)} видалив запис за ${dateStr}`, "warn");
+        }
       } catch (err) {
         await showConfirm("Помилка видалення", err.message, "", true);
       }
     }
 
     async function saveSettings(newT, newPrefs) {
+      const oldT = { ...tariffs };
       tariffs = newT; prefs = newPrefs;
       if (db && currentUser) {
         await setDoc(doc(db, "energy_settings", "tariffs"), newT);
         await setDoc(doc(db, "energy_settings", "prefs"), newPrefs);
       } else { saveLocal(); renderAll(); }
+      if (oldT.day !== newT.day || oldT.night !== newT.night) {
+        await addAuditLog("tariff", "", `змінив тариф (Д: ${newT.day}, Н: ${newT.night})`);
+        pushNotif("⚙️ Оновлено тариф", `Новий тариф: День ${newT.day} грн, Ніч ${newT.night} грн`, "info");
+      }
     }
 
     function updateSyncBadge() {
@@ -1407,6 +2120,11 @@
     function startListeners() {
       stopListeners();
       unsubs.push(onSnapshot(collection(db, "energy_readings"), (s) => { readings = s.docs.map((d) => d.data()); saveLocal(); renderAll(); }));
+      unsubs.push(onSnapshot(collection(db, "energy_audit"), (s) => {
+        auditLogs = s.docs.map((d) => d.data()).sort((a, b) => (b.ts || "").localeCompare(a.ts || "")).slice(0, 100);
+        saveLocal();
+        renderAuditLog();
+      }));
       unsubs.push(onSnapshot(doc(db, "energy_settings", "tariffs"), (s) => { if (s.exists()) { tariffs = s.data(); $("#tariffDay").value = tariffs.day; $("#tariffNight").value = tariffs.night; saveLocal(); renderAll(); } }));
       unsubs.push(onSnapshot(doc(db, "energy_settings", "prefs"), (s) => { if (s.exists()) { prefs = s.data(); $("#budgetLimit").value = prefs.budget; $("#reminderDays").value = prefs.reminderDays; saveLocal(); renderAll(); } }));
       unsubs.push(onSnapshot(collection(db, "energy_members"), (s) => { members = s.docs.map((d) => d.data()); const me = members.find((m) => m.uid === currentUser?.uid); if (me?.role) userRole = me.role; renderAll(); }));
@@ -1456,6 +2174,39 @@
 
     ["inpDate", "inpDay", "inpNight"].forEach((id) => $(`#${id}`).addEventListener("input", updateLivePreview));
     $("#btnCancelEdit").addEventListener("click", cancelEdit);
+    $("#calcShiftRange").addEventListener("input", updateSavingsCalc);
+    $("#anomalyThreshold").addEventListener("change", renderAll);
+
+    // v2.3 події календаря, сповіщень та звітів
+    $("#calPrev").addEventListener("click", () => { calYm = addMonths(calYm, -1); renderCalendar(computeMonthlyAndDaily(computeIntervals()).daily); });
+    $("#calNext").addEventListener("click", () => { calYm = addMonths(calYm, 1); renderCalendar(computeMonthlyAndDaily(computeIntervals()).daily); });
+
+    $("#btnNotifCenter").addEventListener("click", () => {
+      notifications.forEach((n) => n.read = true);
+      saveLocal();
+      updateNotifBadge();
+      renderNotifModal();
+      $("#notifModal").classList.remove("hidden");
+    });
+    $("#btnCloseNotif").addEventListener("click", () => $("#notifModal").classList.add("hidden"));
+    $("#btnClearNotifs").addEventListener("click", () => {
+      notifications = [];
+      saveLocal();
+      updateNotifBadge();
+      renderNotifModal();
+    });
+
+    $("#btnSmartReportHist").addEventListener("click", () => openSmartReport());
+    $("#btnSmartReportArch").addEventListener("click", () => openSmartReport(calYm));
+    $("#reportMonthSelect").addEventListener("change", (e) => {
+      const ints = computeIntervals();
+      renderSmartReport(e.target.value, ints, computeMonthlyAndDaily(ints).monthly);
+    });
+    $("#btnReportPrint").addEventListener("click", () => window.print());
+    $("#btnCloseReport").addEventListener("click", () => {
+      $("#reportModal").classList.add("hidden");
+      $("#reportModal").classList.remove("print-report-active");
+    });
 
     $("#inpPhoto").addEventListener("change", (e) => {
       const file = e.target.files?.[0];
@@ -1465,20 +2216,80 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
-          const scale = img.width > 640 ? 640 / img.width : 1;
+          const scale = img.width > 960 ? 960 / img.width : 1;
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          currentPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.65);
+          currentPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.72);
           $("#photoPreview").src = currentPhotoDataUrl;
           $("#photoPreview").classList.remove("hidden");
           $("#btnRemovePhoto").classList.remove("hidden");
+          $("#btnOcrPhoto").classList.remove("hidden");
+          $("#ocrResults").classList.add("hidden");
+          setMsg($("#ocrStatus"), "Фото готове. Натисніть «Розпізнати цифри (OCR)» або введіть вручну.");
         };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
     });
-    $("#btnRemovePhoto").addEventListener("click", () => { currentPhotoDataUrl = null; $("#inpPhoto").value = ""; $("#photoPreview").classList.add("hidden"); $("#btnRemovePhoto").classList.add("hidden"); });
+
+    $("#btnOcrPhoto").addEventListener("click", async () => {
+      if (!currentPhotoDataUrl) return;
+      if (typeof Tesseract === "undefined") {
+        setMsg($("#ocrStatus"), "Бібліотека розпізнавання не завантажилася (перевірте інтернет).", "err");
+        return;
+      }
+      const btn = $("#btnOcrPhoto");
+      const resBox = $("#ocrResults");
+      btn.disabled = true;
+      resBox.innerHTML = "";
+      resBox.classList.add("hidden");
+      setMsg($("#ocrStatus"), "⏳ Розпізнавання цифр з фото... (може зайняти 5–15 сек)");
+
+      try {
+        const { data } = await Tesseract.recognize(currentPhotoDataUrl, "eng");
+        const matches = [...(data.text || "").matchAll(/\d{2,7}(?:[.,]\d{1,2})?/g)]
+          .map((m) => m[0].replace(",", "."))
+          .filter((v, idx, arr) => arr.indexOf(v) === idx)
+          .slice(0, 6);
+
+        if (!matches.length) {
+          setMsg($("#ocrStatus"), "Цифри не знайдено. Спробуйте сфотографувати ближче й рівніше.", "err");
+        } else {
+          setMsg($("#ocrStatus"), "Знайдено цифри! Перевірте та натисніть «Д» (День) або «Н» (Ніч):", "ok");
+          resBox.innerHTML = matches.map((val) => `
+            <span class="ocr-chip">
+              <strong>${val}</strong>
+              <button type="button" class="btn btn-sm btn-secondary" style="padding:2px 6px;" data-ocr-day="${val}">Д</button>
+              <button type="button" class="btn btn-sm btn-secondary" style="padding:2px 6px;" data-ocr-night="${val}">Н</button>
+            </span>
+          `).join("");
+          resBox.classList.remove("hidden");
+          resBox.querySelectorAll("[data-ocr-day]").forEach((b) => b.addEventListener("click", () => {
+            $("#inpDay").value = b.dataset.ocrDay;
+            updateLivePreview();
+          }));
+          resBox.querySelectorAll("[data-ocr-night]").forEach((b) => b.addEventListener("click", () => {
+            $("#inpNight").value = b.dataset.ocrNight;
+            updateLivePreview();
+          }));
+        }
+      } catch (err) {
+        setMsg($("#ocrStatus"), `Помилка OCR: ${err.message}`, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("#btnRemovePhoto").addEventListener("click", () => {
+      currentPhotoDataUrl = null;
+      $("#inpPhoto").value = "";
+      $("#photoPreview").classList.add("hidden");
+      $("#btnRemovePhoto").classList.add("hidden");
+      $("#btnOcrPhoto").classList.add("hidden");
+      $("#ocrResults").classList.add("hidden");
+      setMsg($("#ocrStatus"), "");
+    });
 
     const savedTheme = localStorage.getItem(LS_THEME);
     if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
@@ -1546,7 +2357,6 @@
       setMsg($("#tariffStatus"), "Налаштування оновлено.", "ok");
     });
 
-    // Запрошення + Viber
     $("#btnCreateInvite").addEventListener("click", async () => {
       if (!db || !currentUser || userRole !== "admin") return;
       const token = Array.from(crypto.getRandomValues(new Uint8Array(12))).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -1600,7 +2410,7 @@
       a.download = name;
       a.click();
     }
-    $("#btnExportJson").addEventListener("click", () => downloadFile(`energy_ogorodnya_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ tariffs, prefs, readings }, null, 2), "application/json"));
+    $("#btnExportJson").addEventListener("click", () => downloadFile(`energy_ogorodnya_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ tariffs, prefs, readings, auditLogs }, null, 2), "application/json"));
     $("#btnExportCsv").addEventListener("click", () => {
       const rows = computeIntervals().map((it) => [it.date, it.day, it.night, it.days, it.dDay.toFixed(2), it.dNight.toFixed(2), it.tDay, it.tNight, it.cost.toFixed(2)].join(";"));
       downloadFile(`energy_ogorodnya_${new Date().toISOString().slice(0, 10)}.csv`, "\uFEFFДата;1.8.1;1.8.2;Днів;Δ День;Δ Ніч;Тариф Д;Тариф Н;Сума\n" + rows.join("\n"), "text/csv;charset=utf-8;");
