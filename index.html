@@ -32,7 +32,7 @@
       --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -224,7 +224,7 @@
     textarea {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.82rem;
-      min-height: 150px;
+      min-height: 170px;
       resize: vertical;
     }
 
@@ -278,6 +278,7 @@
       font-size: 0.85rem;
       color: var(--text-muted);
       min-height: 20px;
+      word-break: break-word;
     }
 
     .status-msg.ok { color: var(--ok); }
@@ -615,7 +616,18 @@
     const LS_READINGS = "energy_ogorodnya_readings";
     const LS_TARIFFS = "energy_ogorodnya_tariffs";
     const LS_FB_CONFIG = "energy_ogorodnya_fb_config";
+    const LS_FB_CLEARED = "energy_ogorodnya_fb_cleared";
     const LS_THEME = "energy_ogorodnya_theme";
+
+    const DEFAULT_FB_CONFIG = {
+      apiKey: "AIzaSyCUaizC_-lR-ubC4NV43Pdg6mKq0xH12fY",
+      authDomain: "energy-ogorodnya-20b.firebaseapp.com",
+      projectId: "energy-ogorodnya-20b",
+      storageBucket: "energy-ogorodnya-20b.firebasestorage.app",
+      messagingSenderId: "975112067474",
+      appId: "1:975112067474:web:6862eb915b3153702a094b",
+      measurementId: "G-9BD93MEENF"
+    };
 
     let readings = loadJson(LS_READINGS, []);
     let tariffs = loadJson(LS_TARIFFS, { day: 4.32, night: 2.16 });
@@ -638,6 +650,14 @@
       } catch {
         return fallback;
       }
+    }
+
+    function normalizeConfig(rawCfg) {
+      const cfg = { ...rawCfg };
+      if (typeof cfg.apiKey === "string") cfg.apiKey = cfg.apiKey.trim();
+      if (typeof cfg.projectId === "string") cfg.projectId = cfg.projectId.trim();
+      if (typeof cfg.authDomain === "string") cfg.authDomain = cfg.authDomain.trim();
+      return cfg;
     }
 
     function saveLocal() {
@@ -734,7 +754,6 @@
         $("#statAvgTrend").className = "sub";
       }
 
-      // History table
       const hBody = $("#historyBody");
       hBody.innerHTML = "";
       if (!intervals.length) {
@@ -759,7 +778,6 @@
         });
       }
 
-      // Archive table
       const aBody = $("#archiveBody");
       aBody.innerHTML = "";
       if (!monthly.length) {
@@ -902,17 +920,18 @@
       });
     }
 
-    async function initFirebase(cfg) {
+    async function initFirebase(rawCfg) {
       stopListeners();
       if (fbApp) {
         try { await deleteApp(fbApp); } catch {}
         fbApp = null; auth = null; db = null; currentUser = null;
       }
-      if (!cfg) {
+      if (!rawCfg) {
         $("#authSection").classList.add("hidden");
         updateSyncBadge();
         return;
       }
+      const cfg = normalizeConfig(rawCfg);
       try {
         fbApp = initializeApp(cfg);
         auth = getAuth(fbApp);
@@ -934,10 +953,26 @@
           }
           updateSyncBadge();
         });
-        setMsg($("#fbStatus"), "Конфігурацію Firebase підключено.", "ok");
+        setMsg($("#fbStatus"), `Конфігурацію Firebase підключено (${cfg.projectId}).`, "ok");
       } catch (err) {
         setMsg($("#fbStatus"), `Помилка ініціалізації: ${err.message}`, "err");
       }
+    }
+
+    function formatAuthError(err, fallbackPrefix) {
+      const code = err?.code || "";
+      const map = {
+        "auth/api-key-not-valid": "API-ключ не прийнято Google Identity Toolkit. Перевірте ключ у Google Cloud Credentials та чи не заблоковано його.",
+        "auth/invalid-credential": "Невірний email або пароль.",
+        "auth/user-not-found": "Користувача не знайдено. Натисніть «Зареєструватися».",
+        "auth/wrong-password": "Невірний пароль.",
+        "auth/email-already-in-use": "Цей email уже зареєстровано. Натисніть «Увійти».",
+        "auth/invalid-email": "Некоректний формат електронної пошти.",
+        "auth/weak-password": "Пароль має містити щонайменше 6 символів.",
+        "auth/operation-not-allowed": "Увімкніть Email/Password у Firebase Authentication.",
+        "auth/network-request-failed": "Мережева помилка або блокування запиту браузером/розширенням."
+      };
+      return map[code] || `${fallbackPrefix}: ${err?.message || code || "невідома помилка"}`;
     }
 
     // === UI Events ===
@@ -1006,7 +1041,6 @@
       }
     });
 
-    // Firebase Login
     $("#btnLogin").addEventListener("click", async () => {
       if (!auth) return;
       const email = $("#authEmail").value.trim();
@@ -1020,18 +1054,12 @@
       try {
         await signInWithEmailAndPassword(auth, email, password);
       } catch (err) {
-        const map = {
-          "auth/invalid-credential": "Невірний email або пароль.",
-          "auth/user-not-found": "Користувача не знайдено. Натисніть «Зареєструватися».",
-          "auth/wrong-password": "Невірний пароль."
-        };
-        setMsg($("#authStatus"), map[err.code] || `Помилка: ${err.message}`, "err");
+        setMsg($("#authStatus"), formatAuthError(err, "Помилка входу"), "err");
       } finally {
         $("#btnLogin").disabled = false;
       }
     });
 
-    // Firebase Register
     $("#btnRegister").addEventListener("click", async () => {
       if (!auth) return;
       const email = $("#authEmail").value.trim();
@@ -1046,13 +1074,7 @@
         await createUserWithEmailAndPassword(auth, email, password);
         setMsg($("#authStatus"), "Акаунт створено. Вхід виконано.", "ok");
       } catch (err) {
-        const map = {
-          "auth/email-already-in-use": "Цей email уже зареєстровано. Натисніть «Увійти».",
-          "auth/invalid-email": "Некоректний формат електронної пошти.",
-          "auth/weak-password": "Пароль має містити щонайменше 6 символів.",
-          "auth/operation-not-allowed": "Увімкніть Email/Password у Firebase Authentication."
-        };
-        setMsg($("#authStatus"), map[err.code] || `Помилка: ${err.message}`, "err");
+        setMsg($("#authStatus"), formatAuthError(err, "Помилка реєстрації"), "err");
       } finally {
         $("#btnRegister").disabled = false;
       }
@@ -1066,8 +1088,9 @@
     $("#btnSaveFirebase").addEventListener("click", async () => {
       const raw = $("#firebaseConfigInput").value.trim();
       try {
-        const cfg = JSON.parse(raw);
+        const cfg = normalizeConfig(JSON.parse(raw));
         if (!cfg.apiKey || !cfg.projectId) throw new Error("Не вистачає apiKey або projectId.");
+        localStorage.removeItem(LS_FB_CLEARED);
         localStorage.setItem(LS_FB_CONFIG, JSON.stringify(cfg));
         await initFirebase(cfg);
       } catch (err) {
@@ -1077,12 +1100,12 @@
 
     $("#btnClearFirebase").addEventListener("click", async () => {
       localStorage.removeItem(LS_FB_CONFIG);
+      localStorage.setItem(LS_FB_CLEARED, "1");
       $("#firebaseConfigInput").value = "";
       await initFirebase(null);
       setMsg($("#fbStatus"), "Хмару вимкнено. Працює локальний режим.");
     });
 
-    // Export / Import
     function downloadFile(name, content, type) {
       const blob = new Blob([content], { type });
       const url = URL.createObjectURL(blob);
@@ -1137,10 +1160,13 @@
     });
 
     // Startup
+    const isCleared = localStorage.getItem(LS_FB_CLEARED) === "1";
     const savedFb = loadJson(LS_FB_CONFIG, null);
-    if (savedFb) {
-      $("#firebaseConfigInput").value = JSON.stringify(savedFb, null, 2);
-      initFirebase(savedFb);
+    const activeFb = savedFb || (!isCleared ? DEFAULT_FB_CONFIG : null);
+
+    if (activeFb) {
+      $("#firebaseConfigInput").value = JSON.stringify(activeFb, null, 2);
+      initFirebase(activeFb);
     }
     renderAll();
   </script>
