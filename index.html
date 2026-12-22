@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Енергія Огородня 20Б</title>
+  <title>Енергія Огородня 20Б v2.0</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -22,7 +22,8 @@
       --night: #38bdf8;
       --ok: #22c55e;
       --err: #ef4444;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      --warn: #eab308;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
 
     [data-theme="light"] {
@@ -46,12 +47,12 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: 84px;
+      padding-bottom: 88px;
       line-height: 1.45;
     }
 
     .container {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
       padding: 16px;
     }
@@ -72,36 +73,29 @@
     }
 
     .logo {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
       background: linear-gradient(135deg, #f59e0b, #ea580c);
       display: grid;
       place-items: center;
-      font-size: 20px;
+      font-size: 21px;
       color: #fff;
       box-shadow: var(--shadow);
     }
 
-    .brand h1 {
-      font-size: 1.2rem;
-      font-weight: 700;
-    }
-
-    .brand small {
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      display: block;
-    }
+    .brand h1 { font-size: 1.2rem; font-weight: 700; }
+    .brand small { color: var(--text-muted); font-size: 0.78rem; display: block; }
 
     .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .badge {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       padding: 5px 10px;
       border-radius: 999px;
       background: var(--bg-card);
@@ -109,10 +103,9 @@
       color: var(--text-muted);
     }
 
-    .badge.cloud {
-      color: var(--ok);
-      border-color: rgba(34, 197, 94, 0.45);
-    }
+    .badge.cloud { color: var(--ok); border-color: rgba(34, 197, 94, 0.45); }
+    .badge.offline { color: var(--err); border-color: rgba(239, 68, 68, 0.45); }
+    .badge.role-admin { color: var(--accent); border-color: rgba(245, 158, 11, 0.45); }
 
     .btn-icon {
       border: 1px solid var(--border);
@@ -144,34 +137,15 @@
       flex-wrap: wrap;
     }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-    }
-
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 
     @media (max-width: 720px) {
-      .grid-4, .grid-3 {
-        grid-template-columns: repeat(2, 1fr);
-      }
+      .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); }
     }
-
     @media (max-width: 480px) {
-      .grid-2, .grid-3, .grid-4 {
-        grid-template-columns: 1fr;
-      }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     }
 
     .stat {
@@ -181,25 +155,12 @@
       padding: 12px;
     }
 
-    .stat .label {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
+    .stat .label { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; }
+    .stat .value { font-size: 1.25rem; font-weight: 700; }
+    .stat .sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
 
-    .stat .value {
-      font-size: 1.25rem;
-      font-weight: 700;
-    }
-
-    .stat .sub {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .ratio-bar {
-      height: 8px;
+    .ratio-bar, .progress-bar {
+      height: 9px;
       border-radius: 999px;
       background: var(--bg-input);
       overflow: hidden;
@@ -210,11 +171,15 @@
 
     .ratio-day { background: var(--day); transition: width 0.3s; }
     .ratio-night { background: var(--night); transition: width 0.3s; }
+    .progress-fill { background: var(--ok); transition: width 0.3s, background 0.3s; }
+    .progress-fill.warn { background: var(--warn); }
+    .progress-fill.over { background: var(--err); }
 
     .c-day { color: var(--day); }
     .c-night { color: var(--night); }
     .c-ok { color: var(--ok); }
     .c-err { color: var(--err); }
+    .c-warn { color: var(--warn); }
 
     label {
       display: block;
@@ -234,14 +199,12 @@
       outline: none;
     }
 
-    input:focus, textarea:focus {
-      border-color: var(--accent);
-    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
 
     textarea {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.82rem;
-      min-height: 170px;
+      min-height: 150px;
       resize: vertical;
     }
 
@@ -261,6 +224,18 @@
       background: rgba(239, 68, 68, 0.08);
     }
 
+    .banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .banner.info { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.08); }
+    .banner.warn { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.08); }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -269,7 +244,7 @@
       border: none;
       border-radius: 10px;
       padding: 10px 16px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
       background: var(--accent);
@@ -291,11 +266,7 @@
       background: rgba(245, 158, 11, 0.08);
     }
 
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 0.8rem;
-      border-radius: 8px;
-    }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
 
     .btn-danger {
       background: rgba(239, 68, 68, 0.15);
@@ -303,6 +274,7 @@
       border: 1px solid rgba(239, 68, 68, 0.35);
       padding: 6px 10px;
       font-size: 0.8rem;
+      border-radius: 8px;
     }
 
     .btn-edit {
@@ -311,6 +283,7 @@
       border: 1px solid rgba(56, 189, 248, 0.35);
       padding: 6px 10px;
       font-size: 0.8rem;
+      border-radius: 8px;
     }
 
     .row-actions {
@@ -318,6 +291,7 @@
       gap: 8px;
       flex-wrap: wrap;
       margin-top: 12px;
+      align-items: center;
     }
 
     .status-msg {
@@ -334,7 +308,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
 
     th, td {
@@ -344,17 +318,9 @@
       white-space: nowrap;
     }
 
-    th {
-      color: var(--text-muted);
-      font-weight: 600;
-      font-size: 0.78rem;
-    }
+    th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; }
+    .table-wrap { overflow-x: auto; }
 
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    /* Адаптивні картки історії для мобільних */
     .history-cards {
       display: none;
       flex-direction: column;
@@ -375,15 +341,8 @@
       margin-bottom: 8px;
     }
 
-    .h-card-date {
-      font-weight: 700;
-      font-size: 0.95rem;
-    }
-
-    .h-card-cost {
-      font-weight: 700;
-      color: var(--ok);
-    }
+    .h-card-date { font-weight: 700; font-size: 0.95rem; }
+    .h-card-cost { font-weight: 700; color: var(--ok); }
 
     .h-card-grid {
       display: grid;
@@ -391,28 +350,41 @@
       gap: 6px;
       font-size: 0.82rem;
       color: var(--text-muted);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
+    }
+
+    .h-card-meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
     }
 
     .h-card-actions {
       display: flex;
       justify-content: flex-end;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 680px) {
       .history-table-wrap { display: none; }
       .history-cards { display: flex; }
+    }
+
+    .photo-thumb {
+      max-width: 120px;
+      max-height: 90px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      display: block;
+      margin-top: 8px;
     }
 
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    .chart-box {
-      position: relative;
-      height: 260px;
-      width: 100%;
-    }
+    .chart-box { position: relative; height: 260px; width: 100%; }
 
     .seg {
       display: inline-flex;
@@ -425,7 +397,7 @@
       border: none;
       background: transparent;
       color: var(--text-muted);
-      padding: 6px 12px;
+      padding: 6px 10px;
       font-size: 0.78rem;
       cursor: pointer;
     }
@@ -457,17 +429,14 @@
       flex-direction: column;
       align-items: center;
       gap: 2px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       cursor: pointer;
-      padding: 4px 12px;
+      padding: 4px 10px;
       border-radius: 10px;
     }
 
     .nav-btn span.ico { font-size: 1.15rem; }
-    .nav-btn.active {
-      color: var(--accent);
-      font-weight: 600;
-    }
+    .nav-btn.active { color: var(--accent); font-weight: 600; }
 
     .auth-box {
       background: var(--bg-input);
@@ -477,11 +446,10 @@
       margin-bottom: 14px;
     }
 
-    /* Кастомне модальне вікно підтвердження */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.6);
+      background: rgba(0, 0, 0, 0.65);
       display: grid;
       place-items: center;
       padding: 16px;
@@ -493,29 +461,24 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 20px;
-      max-width: 360px;
+      max-width: 420px;
       width: 100%;
       box-shadow: var(--shadow);
+      max-height: 90vh;
+      overflow-y: auto;
     }
 
-    .modal-box h3 {
-      font-size: 1.05rem;
-      margin-bottom: 8px;
-    }
-
-    .modal-box p {
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      margin-bottom: 16px;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
+    .modal-box h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    .modal-box p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 14px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 
     .hidden { display: none !important; }
+
+    @media print {
+      .bottom-nav, header .header-actions, #readingForm, .no-print { display: none !important; }
+      body { padding-bottom: 0; background: #fff; color: #000; }
+      .card { box-shadow: none; border-color: #ccc; }
+    }
   </style>
 </head>
 <body>
@@ -525,51 +488,97 @@
         <div class="logo">⚡</div>
         <div>
           <h1>Енергія Огородня 20Б</h1>
-          <small>Спільний облік 1.8.1 (День) / 1.8.2 (Ніч)</small>
+          <small>v2.0 • Спільний двозонний лічильник 1.8.1 / 1.8.2</small>
         </div>
       </div>
       <div class="header-actions">
+        <span id="roleBadge" class="badge hidden">Учасник</span>
         <span id="syncBadge" class="badge">Локальний режим</span>
-        <button id="themeToggle" class="btn-icon" title="Змінити тему">🌓</button>
+        <button id="themeToggle" class="btn-icon" title="Змінити тему" aria-label="Змінити тему">🌓</button>
       </div>
     </header>
 
+    <div id="inviteBanner" class="banner info hidden"></div>
+
     <!-- ГОЛОВНА -->
     <section id="tab-home" class="tab-panel active">
-      <div id="homeStats" class="grid-4" style="margin-bottom: 12px;">
+      <div class="grid-4" style="margin-bottom: 12px;">
         <div class="stat">
-          <div class="label">Поточний місяць</div>
+          <div class="label">💰 Витрачено цього місяця</div>
           <div id="statMonthCost" class="value">0.00 грн</div>
           <div id="statMonthKwh" class="sub">0.0 кВт·год</div>
         </div>
         <div class="stat">
-          <div class="label">День (1.8.1)</div>
-          <div id="statMonthDay" class="value c-day">0.0</div>
-          <div id="statMonthDayCost" class="sub">0.00 грн</div>
+          <div class="label">⚡ Спожито (розподіл)</div>
+          <div id="statMonthTotal" class="value">0.0</div>
+          <div id="statMonthDayNight" class="sub">Д: 0.0 / Н: 0.0</div>
         </div>
         <div class="stat">
-          <div class="label">Ніч (1.8.2)</div>
-          <div id="statMonthNight" class="value c-night">0.0</div>
-          <div id="statMonthNightCost" class="sub">0.00 грн</div>
-        </div>
-        <div class="stat">
-          <div class="label">Прогноз / міс.</div>
-          <div id="statForecast" class="value">0 грн</div>
+          <div class="label">📈 Прогноз на місяць</div>
+          <div id="statForecast" class="value">—</div>
           <div id="statAvgTrend" class="sub">Середнє: 0.0 кВт·год/д</div>
         </div>
-      </div>
-
-      <div class="card" style="padding: 12px 16px;">
-        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-muted);">
-          <span id="ratioDayLabel" class="c-day">День: 0%</span>
-          <span id="ratioNightLabel" class="c-night">Ніч: 0%</span>
-        </div>
-        <div class="ratio-bar">
-          <div id="ratioDayBar" class="ratio-day" style="width: 50%;"></div>
-          <div id="ratioNightBar" class="ratio-night" style="width: 50%;"></div>
+        <div class="stat">
+          <div class="label">📉 До минулого місяця</div>
+          <div id="statComparePct" class="value">—</div>
+          <div id="statCompareSub" class="sub">Недостатньо даних</div>
         </div>
       </div>
 
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <!-- День / Ніч -->
+        <div class="card" style="margin-bottom:0;">
+          <h2 style="margin-bottom:8px;">☀️ День / 🌙 Ніч (місяць)</h2>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
+            <span id="ratioDayLabel" class="c-day">День: 0% (0.00 грн)</span>
+            <span id="ratioNightLabel" class="c-night">Ніч: 0% (0.00 грн)</span>
+          </div>
+          <div class="ratio-bar">
+            <div id="ratioDayBar" class="ratio-day" style="width: 50%;"></div>
+            <div id="ratioNightBar" class="ratio-night" style="width: 50%;"></div>
+          </div>
+        </div>
+
+        <!-- Бюджет -->
+        <div class="card" style="margin-bottom:0;">
+          <h2 style="margin-bottom:8px;">
+            <span>💰 Бюджет</span>
+            <span id="budgetLimitLabel" style="font-size:0.8rem;color:var(--text-muted);">1000 грн</span>
+          </h2>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
+            <span id="budgetUsedLabel">Використано: 0.00 грн</span>
+            <span id="budgetLeftLabel">Залишилося: 1000.00 грн</span>
+          </div>
+          <div class="progress-bar">
+            <div id="budgetBar" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <div id="budgetWarn" class="sub" style="margin-top:6px;font-size:0.78rem;"></div>
+        </div>
+      </div>
+
+      <!-- Контроль останнього заміру -->
+      <div class="card" style="padding:12px 16px;">
+        <div class="grid-4">
+          <div>
+            <div class="label" style="font-size:0.74rem;color:var(--text-muted);">📅 Останній замір</div>
+            <strong id="ctrlLastDate">—</strong>
+          </div>
+          <div>
+            <div class="label" style="font-size:0.74rem;color:var(--text-muted);">⏱ Минуло</div>
+            <strong id="ctrlDaysAgo">—</strong>
+          </div>
+          <div>
+            <div class="label" style="font-size:0.74rem;color:var(--text-muted);">⚡ Середнє / добу</div>
+            <strong id="ctrlAvgDay">—</strong>
+          </div>
+          <div>
+            <div class="label" style="font-size:0.74rem;color:var(--text-muted);">🔔 Наступний замір</div>
+            <strong id="ctrlNextDate">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Форма нового заміру -->
       <div class="card">
         <h2>
           <span id="formTitle">Новий замір</span>
@@ -590,6 +599,16 @@
               <input type="number" step="0.01" id="inpNight" placeholder="напр. 6120" required />
             </div>
           </div>
+
+          <div class="row-actions">
+            <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer;">
+              📸 Сфотографувати лічильник
+              <input type="file" id="inpPhoto" accept="image/*" capture="environment" style="display:none;" />
+            </label>
+            <button type="button" id="btnRemovePhoto" class="btn btn-danger btn-sm hidden">Видалити фото</button>
+          </div>
+          <img id="photoPreview" class="photo-thumb hidden" alt="Прев'ю фото лічильника" />
+
           <div id="livePreview" class="live-preview hidden"></div>
           <div class="row-actions">
             <button type="submit" id="btnSaveReading" class="btn">💾 Зберегти замір</button>
@@ -598,11 +617,32 @@
         </form>
       </div>
 
+      <!-- Порівняння місяців -->
+      <div id="compareCard" class="card hidden">
+        <h2>📊 Порівняння з попереднім місяцем</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Показник</th>
+                <th id="cmpPrevLabel">Минулий</th>
+                <th id="cmpCurLabel">Поточний</th>
+                <th>Різниця</th>
+              </tr>
+            </thead>
+            <tbody id="compareBody"></tbody>
+          </table>
+        </div>
+        <div id="compareNote" class="status-msg" style="margin-top:8px;"></div>
+      </div>
+
+      <!-- Графік -->
       <div class="card">
         <h2>
           <span>Динаміка споживання</span>
           <div class="seg">
             <button type="button" id="chartModeIntervals" class="active">Інтервали</button>
+            <button type="button" id="chartModeAvg">кВт·год / добу</button>
             <button type="button" id="chartModeMonths">Місяці</button>
           </div>
         </h2>
@@ -615,7 +655,10 @@
     <!-- ІСТОРІЯ -->
     <section id="tab-history" class="tab-panel">
       <div class="card">
-        <h2>Історія замірів</h2>
+        <h2>
+          <span>Історія замірів</span>
+          <button type="button" id="btnPrintPdf" class="btn btn-secondary btn-sm no-print">📄 PDF-звіт / Друк</button>
+        </h2>
         <div class="table-wrap history-table-wrap">
           <table>
             <thead>
@@ -627,6 +670,7 @@
                 <th>Δ День</th>
                 <th>Δ Ніч</th>
                 <th>Вартість</th>
+                <th>Хто</th>
                 <th>Дії</th>
               </tr>
             </thead>
@@ -640,7 +684,10 @@
     <!-- АРХІВ -->
     <section id="tab-archive" class="tab-panel">
       <div class="card">
-        <h2>Архів по місяцях</h2>
+        <h2>
+          <span>Архів по місяцях (пропорційний розподіл)</span>
+          <button type="button" id="btnPrintArchive" class="btn btn-secondary btn-sm no-print">📄 Друк</button>
+        </h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -660,24 +707,84 @@
       </div>
     </section>
 
+    <!-- УЧАСНИКИ ТА ЗАПРОШЕННЯ -->
+    <section id="tab-members" class="tab-panel">
+      <div class="card">
+        <h2>
+          <span>👥 Учасники спільного лічильника</span>
+          <button type="button" id="btnCreateInvite" class="btn btn-sm hidden">➕ Створити запрошення (24 год)</button>
+        </h2>
+        <div id="inviteBox" class="auth-box hidden">
+          <label>Одноразове посилання-запрошення:</label>
+          <input type="text" id="inviteLinkOutput" readonly />
+          <div class="row-actions">
+            <button type="button" id="btnCopyInvite" class="btn btn-secondary btn-sm">📋 Копіювати</button>
+          </div>
+        </div>
+        <div id="membersStatus" class="status-msg"></div>
+
+        <h3 style="font-size:0.9rem;margin:14px 0 8px;">Активні учасники</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Роль</th>
+                <th>Приєднався</th>
+                <th>Дії</th>
+              </tr>
+            </thead>
+            <tbody id="membersBody"></tbody>
+          </table>
+        </div>
+
+        <div id="invitesListWrap" class="hidden">
+          <h3 style="font-size:0.9rem;margin:16px 0 8px;">Активні запрошення</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Токен</th>
+                  <th>Діє до</th>
+                  <th>Статус</th>
+                  <th>Дії</th>
+                </tr>
+              </thead>
+              <tbody id="invitesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- НАЛАШТУВАННЯ -->
     <section id="tab-settings" class="tab-panel">
       <div class="card">
-        <h2>Тарифи (грн / кВт·год)</h2>
-        <div class="grid-2">
+        <h2>Тарифи, бюджет і нагадування</h2>
+        <div class="grid-2" style="margin-bottom:10px;">
           <div>
-            <label for="tariffDay">День (1.8.1)</label>
+            <label for="tariffDay">День (1.8.1), грн/кВт·год</label>
             <input type="number" step="0.01" id="tariffDay" value="4.32" />
           </div>
           <div>
-            <label for="tariffNight">Ніч (1.8.2)</label>
+            <label for="tariffNight">Ніч (1.8.2), грн/кВт·год</label>
             <input type="number" step="0.01" id="tariffNight" value="2.16" />
           </div>
         </div>
-        <div class="row-actions">
-          <button id="btnSaveTariffs" type="button" class="btn">Зберегти тарифи</button>
+        <div class="grid-2">
+          <div>
+            <label for="budgetLimit">Місячний бюджет (грн)</label>
+            <input type="number" step="10" id="budgetLimit" value="1000" />
+          </div>
+          <div>
+            <label for="reminderDays">Нагадування кожні (днів)</label>
+            <input type="number" step="1" id="reminderDays" value="7" />
+          </div>
         </div>
-        <div class="status-msg" style="margin-top:6px;">Новий тариф застосовуватиметься до нових замірів, не змінюючи минулі.</div>
+        <div class="row-actions">
+          <button id="btnSaveTariffs" type="button" class="btn">Зберегти налаштування</button>
+        </div>
+        <div class="status-msg">Новий тариф застосовується лише до нових замірів і не змінює минулі.</div>
         <div id="tariffStatus" class="status-msg"></div>
       </div>
 
@@ -704,21 +811,14 @@
           <div id="loggedInView" class="hidden">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
               <div>Ви увійшли як: <strong id="userEmailLabel"></strong></div>
-              <button id="btnLogout" type="button" class="btn btn-secondary">Вийти</button>
+              <button id="btnLogout" type="button" class="btn btn-secondary btn-sm">Вийти</button>
             </div>
           </div>
           <div id="authStatus" class="status-msg"></div>
         </div>
 
-        <label for="firebaseConfigInput">Вставте JSON-об'єкт <code>firebaseConfig</code></label>
-        <textarea id="firebaseConfigInput" placeholder='{
-  "apiKey": "...",
-  "authDomain": "...",
-  "projectId": "...",
-  "storageBucket": "...",
-  "messagingSenderId": "...",
-  "appId": "..."
-}'></textarea>
+        <label for="firebaseConfigInput">JSON-об'єкт <code>firebaseConfig</code></label>
+        <textarea id="firebaseConfigInput"></textarea>
         <div class="row-actions">
           <button id="btnSaveFirebase" type="button" class="btn">Підключити Firebase</button>
           <button id="btnClearFirebase" type="button" class="btn btn-secondary">Вимкнути хмару</button>
@@ -741,11 +841,12 @@
     </section>
   </div>
 
-  <!-- Модальне вікно підтвердження -->
-  <div id="confirmModal" class="modal-overlay hidden">
+  <!-- Модальне вікно підтвердження / перегляду фото / історії змін -->
+  <div id="confirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
     <div class="modal-box">
       <h3 id="confirmTitle">Підтвердження</h3>
       <p id="confirmText"></p>
+      <div id="confirmExtra"></div>
       <div class="modal-actions">
         <button id="confirmCancel" type="button" class="btn btn-secondary btn-sm">Скасувати</button>
         <button id="confirmOk" type="button" class="btn btn-danger btn-sm">Підтвердити</button>
@@ -757,7 +858,8 @@
     <button class="nav-btn active" data-tab="home"><span class="ico">🏠</span>Головна</button>
     <button class="nav-btn" data-tab="history"><span class="ico">📈</span>Історія</button>
     <button class="nav-btn" data-tab="archive"><span class="ico">🗂</span>Архів</button>
-    <button class="nav-btn" data-tab="settings"><span class="ico">⚙️</span>Налаштування</button>
+    <button class="nav-btn" data-tab="members"><span class="ico">👥</span>Учасники</button>
+    <button class="nav-btn" data-tab="settings"><span class="ico">⚙️</span>Меню</button>
   </nav>
 
   <script type="module">
@@ -773,7 +875,9 @@
       getFirestore,
       collection,
       doc,
+      getDoc,
       setDoc,
+      updateDoc,
       deleteDoc,
       onSnapshot,
       writeBatch
@@ -781,6 +885,7 @@
 
     const LS_READINGS = "energy_ogorodnya_readings";
     const LS_TARIFFS = "energy_ogorodnya_tariffs";
+    const LS_PREFS = "energy_ogorodnya_prefs";
     const LS_FB_CONFIG = "energy_ogorodnya_fb_config";
     const LS_FB_CLEARED = "energy_ogorodnya_fb_cleared";
     const LS_THEME = "energy_ogorodnya_theme";
@@ -799,16 +904,23 @@
 
     let readings = loadJson(LS_READINGS, []);
     let tariffs = loadJson(LS_TARIFFS, { day: 4.32, night: 2.16 });
+    let prefs = loadJson(LS_PREFS, { budget: 1000, reminderDays: 7 });
+    let members = [];
+    let invites = [];
+
     let chartMode = "intervals";
     let chartInstance = null;
     let editingDate = null;
+    let editingBaseUpdatedAt = null;
+    let currentPhotoDataUrl = null;
+    let pendingInviteToken = new URLSearchParams(window.location.search).get("invite");
 
     let fbApp = null;
     let auth = null;
     let db = null;
     let currentUser = null;
-    let unsubReadings = null;
-    let unsubTariffs = null;
+    let userRole = "admin"; // у локальному режимі повний доступ; у хмарі визначається з energy_members
+    let unsubs = [];
 
     const $ = (s) => document.querySelector(s);
 
@@ -821,20 +933,23 @@
       }
     }
 
+    function isNum(v) {
+      return typeof v === "number" && Number.isFinite(v);
+    }
+
     function normalizeConfig(rawCfg) {
       const cfg = { ...rawCfg };
       if (typeof cfg.apiKey === "string") cfg.apiKey = cfg.apiKey.trim();
       if (typeof cfg.projectId === "string") cfg.projectId = cfg.projectId.trim();
       if (typeof cfg.authDomain === "string") cfg.authDomain = cfg.authDomain.trim();
-      if (cfg.apiKey === LEGACY_BROKEN_API_KEY) {
-        cfg.apiKey = DEFAULT_FB_CONFIG.apiKey;
-      }
+      if (cfg.apiKey === LEGACY_BROKEN_API_KEY) cfg.apiKey = DEFAULT_FB_CONFIG.apiKey;
       return cfg;
     }
 
     function saveLocal() {
       localStorage.setItem(LS_READINGS, JSON.stringify(readings));
       localStorage.setItem(LS_TARIFFS, JSON.stringify(tariffs));
+      localStorage.setItem(LS_PREFS, JSON.stringify(prefs));
     }
 
     function setMsg(el, text, kind = "") {
@@ -842,14 +957,17 @@
       el.className = "status-msg" + (kind ? ` ${kind}` : "");
     }
 
-    function showConfirm(title, text) {
+    function showConfirm(title, text, extraHtml = "", hideCancel = false) {
       return new Promise((resolve) => {
         $("#confirmTitle").textContent = title;
         $("#confirmText").textContent = text;
+        $("#confirmExtra").innerHTML = extraHtml;
+        $("#confirmCancel").classList.toggle("hidden", hideCancel);
         $("#confirmModal").classList.remove("hidden");
 
         const cleanup = (result) => {
           $("#confirmModal").classList.add("hidden");
+          $("#confirmExtra").innerHTML = "";
           $("#confirmOk").onclick = null;
           $("#confirmCancel").onclick = null;
           resolve(result);
@@ -870,6 +988,12 @@
       return Math.round((b - a) / 86400000);
     }
 
+    function addDays(dateStr, n) {
+      const d = new Date(dateStr + "T00:00:00");
+      d.setDate(d.getDate() + n);
+      return d.toISOString().slice(0, 10);
+    }
+
     function daysInMonth(ym) {
       const [y, m] = ym.split("-").map(Number);
       return new Date(y, m, 0).getDate();
@@ -880,8 +1004,8 @@
       const out = [];
       for (let i = 0; i < readings.length; i++) {
         const cur = readings[i];
-        const tDay = typeof cur.tDay === "number" ? cur.tDay : tariffs.day;
-        const tNight = typeof cur.tNight === "number" ? cur.tNight : tariffs.night;
+        const tDay = isNum(cur.tDay) ? cur.tDay : tariffs.day;
+        const tNight = isNum(cur.tNight) ? cur.tNight : tariffs.night;
         if (i === 0) {
           out.push({ ...cur, tDay, tNight, days: 0, dDay: 0, dNight: 0, cost: 0, costDay: 0, costNight: 0, avgKwh: 0, avgCost: 0 });
           continue;
@@ -895,6 +1019,7 @@
         const cost = costDay + costNight;
         out.push({
           ...cur,
+          prevDate: prev.date,
           tDay,
           tNight,
           days,
@@ -910,32 +1035,56 @@
       return out;
     }
 
+    // Пропорційний розподіл споживання по календарних місяцях
     function computeMonthly(intervals) {
       const map = {};
       for (const it of intervals) {
-        if (it.days <= 0) continue;
-        const ym = it.date.slice(0, 7);
-        if (!map[ym]) map[ym] = { ym, days: 0, day: 0, night: 0, cost: 0, costDay: 0, costNight: 0 };
-        map[ym].days += it.days;
-        map[ym].day += it.dDay;
-        map[ym].night += it.dNight;
-        map[ym].costDay += it.costDay;
-        map[ym].costNight += it.costNight;
-        map[ym].cost += it.cost;
+        if (it.days <= 0 || !it.prevDate) continue;
+        const perDayDay = it.dDay / it.days;
+        const perDayNight = it.dNight / it.days;
+        const perDayCostDay = it.costDay / it.days;
+        const perDayCostNight = it.costNight / it.days;
+
+        for (let step = 1; step <= it.days; step++) {
+          const dStr = addDays(it.prevDate, step);
+          const ym = dStr.slice(0, 7);
+          if (!map[ym]) map[ym] = { ym, days: 0, day: 0, night: 0, cost: 0, costDay: 0, costNight: 0 };
+          map[ym].days += 1;
+          map[ym].day += perDayDay;
+          map[ym].night += perDayNight;
+          map[ym].costDay += perDayCostDay;
+          map[ym].costNight += perDayCostNight;
+          map[ym].cost += perDayCostDay + perDayCostNight;
+        }
       }
       return Object.values(map).sort((a, b) => b.ym.localeCompare(a.ym));
+    }
+
+    function updateRoleUI() {
+      const isAdmin = !db || !currentUser || userRole === "admin";
+      $("#btnCreateInvite").classList.toggle("hidden", !isAdmin || !db || !currentUser);
+      $("#invitesListWrap").classList.toggle("hidden", !isAdmin || !db || !currentUser);
+      $("#tariffDay").disabled = !isAdmin;
+      $("#tariffNight").disabled = !isAdmin;
+      $("#budgetLimit").disabled = !isAdmin;
+      $("#reminderDays").disabled = !isAdmin;
+      $("#btnSaveTariffs").disabled = !isAdmin;
+
+      const rb = $("#roleBadge");
+      if (db && currentUser) {
+        rb.classList.remove("hidden");
+        rb.textContent = userRole === "admin" ? "👑 Адмін" : "👤 Учасник";
+        rb.className = "badge" + (userRole === "admin" ? " role-admin" : "");
+      } else {
+        rb.classList.add("hidden");
+      }
     }
 
     function updatePlaceholders() {
       sortReadings();
       const last = readings[readings.length - 1];
-      if (last) {
-        $("#inpDay").placeholder = `Останній: ${Number(last.day).toFixed(1)}`;
-        $("#inpNight").placeholder = `Останній: ${Number(last.night).toFixed(1)}`;
-      } else {
-        $("#inpDay").placeholder = "напр. 12540.5";
-        $("#inpNight").placeholder = "напр. 6120";
-      }
+      $("#inpDay").placeholder = last ? `Останній: ${Number(last.day).toFixed(1)}` : "напр. 12540.5";
+      $("#inpNight").placeholder = last ? `Останній: ${Number(last.night).toFixed(1)}` : "напр. 6120";
     }
 
     function updateLivePreview() {
@@ -944,7 +1093,7 @@
       const day = parseFloat($("#inpDay").value);
       const night = parseFloat($("#inpNight").value);
 
-      if (!date || Number.isNaN(day) || Number.isNaN(night)) {
+      if (!date || !Number.isFinite(day) || !Number.isFinite(night)) {
         preview.classList.add("hidden");
         return;
       }
@@ -963,7 +1112,7 @@
 
       if (dDay < 0 || dNight < 0) {
         preview.className = "live-preview warn";
-        preview.textContent = `⚠️ Увага: показник менший за попередній (${prev.date}: День ${prev.day}, Ніч ${prev.night}). Перевірте цифри!`;
+        preview.textContent = `⚠️ Увага: показник менший за попередній (${prev.date}: День ${prev.day}, Ніч ${prev.night}).`;
         return;
       }
 
@@ -973,51 +1122,129 @@
     }
 
     function renderAll() {
+      updateRoleUI();
       updatePlaceholders();
       const intervals = computeIntervals();
       const monthly = computeMonthly(intervals);
-      const ymNow = new Date().toISOString().slice(0, 7);
-      const curM = monthly.find((m) => m.ym === ymNow) || { days: 0, day: 0, night: 0, cost: 0, costDay: 0, costNight: 0 };
+      const isAdmin = !db || !currentUser || userRole === "admin";
 
+      const ymNow = new Date().toISOString().slice(0, 7);
+      const curM = monthly.find((m) => m.ym === ymNow) || { ym: ymNow, days: 0, day: 0, night: 0, cost: 0, costDay: 0, costNight: 0 };
+      const prevM = monthly.find((m) => m.ym < ymNow) || null;
       const curTotal = curM.day + curM.night;
+
       $("#statMonthCost").textContent = `${curM.cost.toFixed(2)} грн`;
       $("#statMonthKwh").textContent = `${curTotal.toFixed(1)} кВт·год (${curM.days} дн.)`;
-      $("#statMonthDay").textContent = `${curM.day.toFixed(1)}`;
-      $("#statMonthDayCost").textContent = `${curM.costDay.toFixed(2)} грн`;
-      $("#statMonthNight").textContent = `${curM.night.toFixed(1)}`;
-      $("#statMonthNightCost").textContent = `${curM.costNight.toFixed(2)} грн`;
+      $("#statMonthTotal").textContent = `${curTotal.toFixed(1)}`;
+      $("#statMonthDayNight").textContent = `Д: ${curM.day.toFixed(1)} / Н: ${curM.night.toFixed(1)}`;
 
-      // Співвідношення День / Ніч
-      const dayPct = curTotal > 0 ? Math.round((curM.day / curTotal) * 100) : 50;
-      const nightPct = curTotal > 0 ? 100 - dayPct : 50;
-      $("#ratioDayLabel").textContent = `День: ${curTotal > 0 ? dayPct : 0}%`;
-      $("#ratioNightLabel").textContent = `Ніч: ${curTotal > 0 ? nightPct : 0}%`;
-      $("#ratioDayBar").style.width = `${dayPct}%`;
-      $("#ratioNightBar").style.width = `${nightPct}%`;
-
-      // Прогноз на місяць
+      // Прогноз (на основі останніх 30 днів / останніх валідних інтервалів)
       const valid = intervals.filter((x) => x.days > 0);
-      const last = valid[valid.length - 1];
-      if (last) {
-        const forecast = last.avgCost * daysInMonth(ymNow);
+      const recent = valid.slice(-3);
+      let forecast = 0;
+      let avgKwh = 0;
+      if (recent.length) {
+        const sumDays = recent.reduce((s, x) => s + x.days, 0);
+        const sumCost = recent.reduce((s, x) => s + x.cost, 0);
+        const sumKwh = recent.reduce((s, x) => s + x.dDay + x.dNight, 0);
+        avgKwh = sumDays > 0 ? sumKwh / sumDays : 0;
+        forecast = sumDays > 0 ? (sumCost / sumDays) * daysInMonth(ymNow) : 0;
         $("#statForecast").textContent = `~${forecast.toFixed(0)} грн`;
-        $("#statAvgTrend").textContent = `Середнє: ${last.avgKwh.toFixed(1)} кВт·год/д`;
+        $("#statAvgTrend").textContent = `Середнє: ${avgKwh.toFixed(1)} кВт·год/д`;
       } else {
         $("#statForecast").textContent = "—";
         $("#statAvgTrend").textContent = "Середнє: 0.0 кВт·год/д";
       }
 
-      // Таблиця + картки історії
+      // Порівняння з минулим місяцем
+      if (prevM && prevM.cost > 0 && curM.days > 0) {
+        const pct = ((curM.cost - prevM.cost) / prevM.cost) * 100;
+        const sign = pct > 0 ? "+" : "";
+        $("#statComparePct").textContent = `${sign}${pct.toFixed(0)}%`;
+        $("#statComparePct").className = "value " + (pct > 5 ? "c-err" : pct < -5 ? "c-ok" : "");
+        $("#statCompareSub").textContent = `до ${prevM.ym} (${prevM.cost.toFixed(0)} грн)`;
+
+        $("#compareCard").classList.remove("hidden");
+        $("#cmpPrevLabel").textContent = prevM.ym;
+        $("#cmpCurLabel").textContent = ymNow;
+        const pTot = prevM.day + prevM.night;
+        $("#compareBody").innerHTML = `
+          <tr><td>День (кВт·год)</td><td>${prevM.day.toFixed(1)}</td><td>${curM.day.toFixed(1)}</td><td>${(curM.day - prevM.day >= 0 ? "+" : "") + (curM.day - prevM.day).toFixed(1)}</td></tr>
+          <tr><td>Ніч (кВт·год)</td><td>${prevM.night.toFixed(1)}</td><td>${curM.night.toFixed(1)}</td><td>${(curM.night - prevM.night >= 0 ? "+" : "") + (curM.night - prevM.night).toFixed(1)}</td></tr>
+          <tr><td><strong>Разом (кВт·год)</strong></td><td>${pTot.toFixed(1)}</td><td>${curTotal.toFixed(1)}</td><td>${(curTotal - pTot >= 0 ? "+" : "") + (curTotal - pTot).toFixed(1)}</td></tr>
+          <tr><td><strong>Вартість (грн)</strong></td><td>${prevM.cost.toFixed(2)}</td><td>${curM.cost.toFixed(2)}</td><td>${(curM.cost - prevM.cost >= 0 ? "+" : "") + (curM.cost - prevM.cost).toFixed(2)}</td></tr>
+        `;
+        const pNightShare = pTot > 0 ? (prevM.night / pTot) * 100 : 0;
+        const cNightShare = curTotal > 0 ? (curM.night / curTotal) * 100 : 0;
+        const shareDiff = cNightShare - pNightShare;
+        $("#compareNote").textContent = Math.abs(shareDiff) >= 3
+          ? `Частка нічного тарифу змінилась з ${pNightShare.toFixed(0)}% до ${cNightShare.toFixed(0)}% — це вплинуло на середню ціну кВт·год.`
+          : `Співвідношення День/Ніч майже не змінилось (${cNightShare.toFixed(0)}% ночі).`;
+      } else {
+        $("#statComparePct").textContent = "—";
+        $("#statComparePct").className = "value";
+        $("#statCompareSub").textContent = "Недостатньо даних";
+        $("#compareCard").classList.add("hidden");
+      }
+
+      // Співвідношення День / Ніч
+      const dayPct = curTotal > 0 ? Math.round((curM.day / curTotal) * 100) : 50;
+      const nightPct = curTotal > 0 ? 100 - dayPct : 50;
+      $("#ratioDayLabel").textContent = `День: ${curTotal > 0 ? dayPct : 0}% (${curM.costDay.toFixed(2)} грн)`;
+      $("#ratioNightLabel").textContent = `Ніч: ${curTotal > 0 ? nightPct : 0}% (${curM.costNight.toFixed(2)} грн)`;
+      $("#ratioDayBar").style.width = `${dayPct}%`;
+      $("#ratioNightBar").style.width = `${nightPct}%`;
+
+      // Бюджет
+      const bLimit = isNum(prefs.budget) && prefs.budget > 0 ? prefs.budget : 1000;
+      const bUsedPct = Math.min(100, (curM.cost / bLimit) * 100);
+      const bLeft = bLimit - curM.cost;
+      $("#budgetLimitLabel").textContent = `${bLimit.toFixed(0)} грн`;
+      $("#budgetUsedLabel").textContent = `Використано: ${curM.cost.toFixed(2)} грн`;
+      $("#budgetLeftLabel").textContent = bLeft >= 0 ? `Залишилося: ${bLeft.toFixed(2)} грн` : `Перевищено: ${Math.abs(bLeft).toFixed(2)} грн`;
+      $("#budgetBar").style.width = `${bUsedPct}%`;
+      $("#budgetBar").className = "progress-fill" + (bLeft < 0 ? " over" : bUsedPct >= 80 ? " warn" : "");
+      if (forecast > bLimit) {
+        $("#budgetWarn").textContent = `⚠️ Прогноз перевищує бюджет на ${(forecast - bLimit).toFixed(0)} грн.`;
+        $("#budgetWarn").className = "sub c-err";
+      } else {
+        $("#budgetWarn").textContent = forecast > 0 ? `✅ За прогнозом вкладаєтесь у бюджет.` : "";
+        $("#budgetWarn").className = "sub c-ok";
+      }
+
+      // Контроль останнього заміру
+      const lastRec = readings[readings.length - 1];
+      if (lastRec) {
+        const today = new Date().toISOString().slice(0, 10);
+        const daysAgo = diffDays(lastRec.date, today);
+        const rem = isNum(prefs.reminderDays) && prefs.reminderDays > 0 ? prefs.reminderDays : 7;
+        $("#ctrlLastDate").textContent = lastRec.date;
+        $("#ctrlDaysAgo").textContent = `${daysAgo} дн.`;
+        $("#ctrlAvgDay").textContent = `${avgKwh.toFixed(1)} кВт·год`;
+        $("#ctrlNextDate").textContent = addDays(lastRec.date, rem);
+      } else {
+        $("#ctrlLastDate").textContent = "—";
+        $("#ctrlDaysAgo").textContent = "—";
+        $("#ctrlAvgDay").textContent = "—";
+        $("#ctrlNextDate").textContent = "Сьогодні";
+      }
+
+      // Історія
       const hBody = $("#historyBody");
       const hCards = $("#historyCards");
       hBody.innerHTML = "";
       hCards.innerHTML = "";
 
       if (!intervals.length) {
-        hBody.innerHTML = `<tr><td colspan="8" style="color:var(--text-muted);text-align:center;">Замірів ще немає</td></tr>`;
+        hBody.innerHTML = `<tr><td colspan="9" style="color:var(--text-muted);text-align:center;">Замірів ще немає</td></tr>`;
         hCards.innerHTML = `<div style="color:var(--text-muted);text-align:center;padding:12px;">Замірів ще немає</div>`;
       } else {
         for (const it of [...intervals].reverse()) {
+          const author = it.updatedBy || it.createdBy || "—";
+          const shortAuthor = author.includes("@") ? author.split("@")[0] : author;
+          const photoBtn = it.photo ? `<button class="btn btn-secondary btn-sm" data-photo="${it.date}" title="Фото лічильника">📸</button>` : "";
+          const delBtn = isAdmin ? `<button class="btn btn-danger" data-del="${it.date}" title="Видалити">🗑</button>` : "";
+
           const tr = document.createElement("tr");
           tr.innerHTML = `
             <td>${it.date}</td>
@@ -1027,9 +1254,11 @@
             <td>${it.days ? "+" + it.dDay.toFixed(1) : "—"}</td>
             <td>${it.days ? "+" + it.dNight.toFixed(1) : "—"}</td>
             <td><strong>${it.days ? it.cost.toFixed(2) + " грн" : "База"}</strong></td>
-            <td style="display:flex;gap:6px;">
+            <td style="font-size:0.78rem;color:var(--text-muted);">${shortAuthor}</td>
+            <td style="display:flex;gap:4px;">
+              ${photoBtn}
               <button class="btn btn-edit" data-edit="${it.date}" title="Редагувати">✏️</button>
-              <button class="btn btn-danger" data-del="${it.date}" title="Видалити">🗑</button>
+              ${delBtn}
             </td>
           `;
           hBody.appendChild(tr);
@@ -1047,20 +1276,19 @@
               <div>Днів: <strong>${it.days || "—"}</strong></div>
               <div>Тариф: ${it.tDay.toFixed(2)} / ${it.tNight.toFixed(2)}</div>
             </div>
+            <div class="h-card-meta">Автор: ${shortAuthor}${it.updatedAt ? ` • ${it.updatedAt.slice(0, 16).replace("T", " ")}` : ""}</div>
             <div class="h-card-actions">
+              ${photoBtn}
               <button class="btn btn-edit" data-edit="${it.date}">✏️ Редагувати</button>
-              <button class="btn btn-danger" data-del="${it.date}">🗑 Видалити</button>
+              ${delBtn}
             </div>
           `;
           hCards.appendChild(card);
         }
 
-        document.querySelectorAll("[data-del]").forEach((btn) => {
-          btn.addEventListener("click", () => deleteReading(btn.dataset.del));
-        });
-        document.querySelectorAll("[data-edit]").forEach((btn) => {
-          btn.addEventListener("click", () => startEdit(btn.dataset.edit));
-        });
+        document.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => deleteReading(b.dataset.del)));
+        document.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => startEdit(b.dataset.edit)));
+        document.querySelectorAll("[data-photo]").forEach((b) => b.addEventListener("click", () => viewPhoto(b.dataset.photo)));
       }
 
       // Архів
@@ -1086,22 +1314,97 @@
         }
       }
 
+      renderMembers();
       renderChart(intervals, monthly);
       updateLivePreview();
+    }
+
+    function renderMembers() {
+      const mBody = $("#membersBody");
+      mBody.innerHTML = "";
+      const isAdmin = db && currentUser && userRole === "admin";
+
+      if (!db || !currentUser) {
+        mBody.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted);text-align:center;">Увійдіть у Firebase, щоб бачити учасників</td></tr>`;
+        return;
+      }
+
+      for (const m of members) {
+        const tr = document.createElement("tr");
+        const canBlock = isAdmin && m.uid !== currentUser.uid;
+        tr.innerHTML = `
+          <td>${m.email || m.uid}</td>
+          <td>${m.role === "admin" ? "👑 Адмін" : "👤 Учасник"}</td>
+          <td>${m.joinedAt ? m.joinedAt.slice(0, 10) : "—"}</td>
+          <td>${canBlock ? `<button class="btn btn-danger btn-sm" data-block="${m.uid}">Відкликати</button>` : "—"}</td>
+        `;
+        mBody.appendChild(tr);
+      }
+      document.querySelectorAll("[data-block]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const ok = await showConfirm("Відкликати доступ?", "Цей користувач більше не матиме доступу до обліку.");
+          if (!ok) return;
+          try {
+            await deleteDoc(doc(db, "energy_members", b.dataset.block));
+            setMsg($("#membersStatus"), "Доступ відкликано.", "ok");
+          } catch (err) {
+            setMsg($("#membersStatus"), `Помилка: ${err.message}`, "err");
+          }
+        });
+      });
+
+      const iBody = $("#invitesBody");
+      iBody.innerHTML = "";
+      for (const inv of invites) {
+        const expired = new Date(inv.expiresAt).getTime() < Date.now();
+        const status = inv.used ? "Використано" : expired ? "Протерміновано" : "Активне";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-family:monospace;">${inv.token.slice(0, 10)}…</td>
+          <td>${inv.expiresAt ? inv.expiresAt.slice(0, 16).replace("T", " ") : "—"}</td>
+          <td>${status}</td>
+          <td>${isAdmin ? `<button class="btn btn-danger btn-sm" data-delinv="${inv.token}">Видалити</button>` : "—"}</td>
+        `;
+        iBody.appendChild(tr);
+      }
+      document.querySelectorAll("[data-delinv]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          try {
+            await deleteDoc(doc(db, "energy_invites", b.dataset.delinv));
+          } catch (err) {
+            setMsg($("#membersStatus"), `Помилка: ${err.message}`, "err");
+          }
+        });
+      });
+    }
+
+    function viewPhoto(dateStr) {
+      const rec = readings.find((r) => r.date === dateStr);
+      if (!rec?.photo) return;
+      showConfirm(`Фото лічильника (${dateStr})`, "", `<img src="${rec.photo}" style="width:100%;border-radius:10px;" alt="Фото" />`, true);
     }
 
     function startEdit(dateStr) {
       const rec = readings.find((r) => r.date === dateStr);
       if (!rec) return;
       editingDate = dateStr;
+      editingBaseUpdatedAt = rec.updatedAt || null;
       $("#inpDate").value = rec.date;
       $("#inpDay").value = rec.day;
       $("#inpNight").value = rec.night;
+      currentPhotoDataUrl = rec.photo || null;
+      if (currentPhotoDataUrl) {
+        $("#photoPreview").src = currentPhotoDataUrl;
+        $("#photoPreview").classList.remove("hidden");
+        $("#btnRemovePhoto").classList.remove("hidden");
+      } else {
+        $("#photoPreview").classList.add("hidden");
+        $("#btnRemovePhoto").classList.add("hidden");
+      }
       $("#formTitle").textContent = `Редагування заміру (${dateStr})`;
       $("#btnSaveReading").textContent = "💾 Оновити замір";
       $("#btnCancelEdit").classList.remove("hidden");
 
-      // Перехід на головну вкладку
       document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
       document.querySelector('[data-tab="home"]').classList.add("active");
@@ -1112,9 +1415,14 @@
 
     function cancelEdit() {
       editingDate = null;
+      editingBaseUpdatedAt = null;
+      currentPhotoDataUrl = null;
       $("#inpDate").value = new Date().toISOString().slice(0, 10);
       $("#inpDay").value = "";
       $("#inpNight").value = "";
+      $("#inpPhoto").value = "";
+      $("#photoPreview").classList.add("hidden");
+      $("#btnRemovePhoto").classList.add("hidden");
       $("#formTitle").textContent = "Новий замір";
       $("#btnSaveReading").textContent = "💾 Зберегти замір";
       $("#btnCancelEdit").classList.add("hidden");
@@ -1126,19 +1434,28 @@
       if (chartInstance) chartInstance.destroy();
 
       let labels = [];
-      let dayData = [];
-      let nightData = [];
+      let datasets = [];
 
       if (chartMode === "intervals") {
         const list = intervals.filter((x) => x.days > 0).slice(-12);
         labels = list.map((x) => x.date.slice(5));
-        dayData = list.map((x) => Number(x.dDay.toFixed(1)));
-        nightData = list.map((x) => Number(x.dNight.toFixed(1)));
+        datasets = [
+          { label: "День (1.8.1)", data: list.map((x) => +x.dDay.toFixed(1)), backgroundColor: "#f59e0b", borderRadius: 6 },
+          { label: "Ніч (1.8.2)", data: list.map((x) => +x.dNight.toFixed(1)), backgroundColor: "#38bdf8", borderRadius: 6 }
+        ];
+      } else if (chartMode === "avg") {
+        const list = intervals.filter((x) => x.days > 0).slice(-12);
+        labels = list.map((x) => x.date.slice(5));
+        datasets = [
+          { label: "кВт·год / добу", data: list.map((x) => +x.avgKwh.toFixed(2)), backgroundColor: "#22c55e", borderRadius: 6 }
+        ];
       } else {
         const list = [...monthly].reverse().slice(-12);
         labels = list.map((x) => x.ym);
-        dayData = list.map((x) => Number(x.day.toFixed(1)));
-        nightData = list.map((x) => Number(x.night.toFixed(1)));
+        datasets = [
+          { label: "День (1.8.1)", data: list.map((x) => +x.day.toFixed(1)), backgroundColor: "#f59e0b", borderRadius: 6 },
+          { label: "Ніч (1.8.2)", data: list.map((x) => +x.night.toFixed(1)), backgroundColor: "#38bdf8", borderRadius: 6 }
+        ];
       }
 
       const isLight = document.documentElement.getAttribute("data-theme") === "light";
@@ -1147,61 +1464,80 @@
 
       chartInstance = new Chart(ctx, {
         type: "bar",
-        data: {
-          labels,
-          datasets: [
-            { label: "День (1.8.1)", data: dayData, backgroundColor: "#f59e0b", borderRadius: 6 },
-            { label: "Ніч (1.8.2)", data: nightData, backgroundColor: "#38bdf8", borderRadius: 6 }
-          ]
-        },
+        data: { labels, datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            x: { stacked: true, ticks: { color: tickColor }, grid: { display: false } },
-            y: { stacked: true, ticks: { color: tickColor }, grid: { color: gridColor } }
+            x: { stacked: chartMode !== "avg", ticks: { color: tickColor }, grid: { display: false } },
+            y: { stacked: chartMode !== "avg", ticks: { color: tickColor }, grid: { color: gridColor } }
           },
-          plugins: {
-            legend: { labels: { color: tickColor } }
-          }
+          plugins: { legend: { labels: { color: tickColor } } }
         }
       });
     }
 
     async function saveReading(rec) {
+      const now = new Date().toISOString();
+      const author = currentUser?.email || "local";
+      const existing = readings.find((r) => r.date === (editingDate || rec.date));
+
+      // Перевірка конфлікту одночасного редагування
+      if (editingDate && existing && editingBaseUpdatedAt && existing.updatedAt && existing.updatedAt !== editingBaseUpdatedAt) {
+        const overwrite = await showConfirm("Конфлікт редагування", "Цей запис уже змінив інший учасник. Перезаписати своїми даними?");
+        if (!overwrite) return false;
+      }
+
+      const payload = {
+        ...rec,
+        createdBy: existing?.createdBy || author,
+        updatedBy: author,
+        updatedAt: now
+      };
+      if (existing) {
+        payload.prevValues = { day: existing.day, night: existing.night, updatedBy: existing.updatedBy || existing.createdBy || "—" };
+      }
+
       if (db && currentUser) {
         if (editingDate && editingDate !== rec.date) {
           await deleteDoc(doc(db, "energy_readings", editingDate));
         }
-        await setDoc(doc(db, "energy_readings", rec.date), rec);
+        await setDoc(doc(db, "energy_readings", rec.date), payload);
       } else {
         if (editingDate && editingDate !== rec.date) {
           readings = readings.filter((r) => r.date !== editingDate);
         }
         const idx = readings.findIndex((r) => r.date === rec.date);
-        if (idx >= 0) readings[idx] = rec;
-        else readings.push(rec);
+        if (idx >= 0) readings[idx] = payload;
+        else readings.push(payload);
         saveLocal();
         renderAll();
       }
+      return true;
     }
 
     async function deleteReading(dateStr) {
       const ok = await showConfirm("Видалити замір?", `Запис за ${dateStr} буде видалено без можливості відновлення.`);
       if (!ok) return;
-      if (db && currentUser) {
-        await deleteDoc(doc(db, "energy_readings", dateStr));
-      } else {
-        readings = readings.filter((r) => r.date !== dateStr);
-        saveLocal();
-        renderAll();
+      try {
+        if (db && currentUser) {
+          await deleteDoc(doc(db, "energy_readings", dateStr));
+        } else {
+          readings = readings.filter((r) => r.date !== dateStr);
+          saveLocal();
+          renderAll();
+        }
+      } catch (err) {
+        await showConfirm("Помилка видалення", err.message, "", true);
       }
     }
 
-    async function saveTariffs(newT) {
+    async function saveSettings(newT, newPrefs) {
       tariffs = newT;
+      prefs = newPrefs;
       if (db && currentUser) {
         await setDoc(doc(db, "energy_settings", "tariffs"), newT);
+        await setDoc(doc(db, "energy_settings", "prefs"), newPrefs);
       } else {
         saveLocal();
         renderAll();
@@ -1210,7 +1546,10 @@
 
     function updateSyncBadge() {
       const b = $("#syncBadge");
-      if (db && currentUser) {
+      if (!navigator.onLine) {
+        b.textContent = "Офлайн-режим";
+        b.className = "badge offline";
+      } else if (db && currentUser) {
         b.textContent = "Хмара активна";
         b.className = "badge cloud";
       } else if (db) {
@@ -1222,27 +1561,73 @@
       }
     }
 
+    window.addEventListener("online", updateSyncBadge);
+    window.addEventListener("offline", updateSyncBadge);
+
     function stopListeners() {
-      if (unsubReadings) { unsubReadings(); unsubReadings = null; }
-      if (unsubTariffs) { unsubTariffs(); unsubTariffs = null; }
+      unsubs.forEach((u) => { try { u(); } catch {} });
+      unsubs = [];
+    }
+
+    async function ensureMemberAndAcceptInvite(user) {
+      const memberRef = doc(db, "energy_members", user.uid);
+      const memberSnap = await getDoc(memberRef);
+
+      if (memberSnap.exists()) {
+        userRole = memberSnap.data().role || "member";
+        return;
+      }
+
+      if (pendingInviteToken) {
+        const invRef = doc(db, "energy_invites", pendingInviteToken);
+        const invSnap = await getDoc(invRef);
+        if (invSnap.exists()) {
+          const inv = invSnap.data();
+          if (!inv.used && new Date(inv.expiresAt).getTime() > Date.now()) {
+            await setDoc(memberRef, {
+              uid: user.uid,
+              email: user.email,
+              role: "member",
+              joinedAt: new Date().toISOString()
+            });
+            await updateDoc(invRef, { used: true, usedBy: user.email, usedAt: new Date().toISOString() });
+            userRole = "member";
+            pendingInviteToken = null;
+            window.history.replaceState({}, "", window.location.pathname);
+            $("#inviteBanner").classList.add("hidden");
+            setMsg($("#authStatus"), "Запрошення прийнято! Ви приєднались до спільного лічильника.", "ok");
+            return;
+          }
+        }
+      }
+
+      // Перший користувач стає адміністратором
+      userRole = "admin";
+      try {
+        await setDoc(memberRef, {
+          uid: user.uid,
+          email: user.email,
+          role: "admin",
+          joinedAt: new Date().toISOString()
+        });
+      } catch {}
     }
 
     function startListeners() {
       stopListeners();
-      unsubReadings = onSnapshot(
-        collection(db, "energy_readings"),
-        (snap) => {
-          readings = snap.docs.map((d) => d.data());
-          saveLocal();
-          renderAll();
-        },
-        (err) => {
-          setMsg($("#authStatus"), `Помилка читання даних: ${err.message}`, "err");
-        }
+      unsubs.push(
+        onSnapshot(
+          collection(db, "energy_readings"),
+          (snap) => {
+            readings = snap.docs.map((d) => d.data());
+            saveLocal();
+            renderAll();
+          },
+          (err) => setMsg($("#authStatus"), `Помилка читання замірів: ${err.message}`, "err")
+        )
       );
-      unsubTariffs = onSnapshot(
-        doc(db, "energy_settings", "tariffs"),
-        (snap) => {
+      unsubs.push(
+        onSnapshot(doc(db, "energy_settings", "tariffs"), (snap) => {
           if (snap.exists()) {
             tariffs = snap.data();
             $("#tariffDay").value = tariffs.day;
@@ -1250,10 +1635,32 @@
             saveLocal();
             renderAll();
           }
-        },
-        (err) => {
-          setMsg($("#authStatus"), `Помилка читання тарифів: ${err.message}`, "err");
-        }
+        })
+      );
+      unsubs.push(
+        onSnapshot(doc(db, "energy_settings", "prefs"), (snap) => {
+          if (snap.exists()) {
+            prefs = snap.data();
+            $("#budgetLimit").value = prefs.budget;
+            $("#reminderDays").value = prefs.reminderDays;
+            saveLocal();
+            renderAll();
+          }
+        })
+      );
+      unsubs.push(
+        onSnapshot(collection(db, "energy_members"), (snap) => {
+          members = snap.docs.map((d) => d.data());
+          const me = members.find((m) => m.uid === currentUser?.uid);
+          if (me?.role) userRole = me.role;
+          renderAll();
+        })
+      );
+      unsubs.push(
+        onSnapshot(collection(db, "energy_invites"), (snap) => {
+          invites = snap.docs.map((d) => d.data()).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+          renderMembers();
+        })
       );
     }
 
@@ -1266,6 +1673,7 @@
       if (!rawCfg) {
         $("#authSection").classList.add("hidden");
         updateSyncBadge();
+        renderAll();
         return;
       }
       const cfg = normalizeConfig(rawCfg);
@@ -1275,20 +1683,25 @@
         db = getFirestore(fbApp);
         $("#authSection").classList.remove("hidden");
 
-        onAuthStateChanged(auth, (user) => {
+        onAuthStateChanged(auth, async (user) => {
           currentUser = user;
           if (user) {
             $("#loggedOutView").classList.add("hidden");
             $("#loggedInView").classList.remove("hidden");
             $("#userEmailLabel").textContent = user.email;
+            await ensureMemberAndAcceptInvite(user);
             startListeners();
-            setMsg($("#authStatus"), "Синхронізація з Firebase активна.", "ok");
           } else {
             stopListeners();
             $("#loggedOutView").classList.remove("hidden");
             $("#loggedInView").classList.add("hidden");
+            if (pendingInviteToken) {
+              $("#inviteBanner").textContent = "🔗 Вас запрошено до спільного лічильника. Перейдіть у «Меню» → увійдіть або зареєструйтеся.";
+              $("#inviteBanner").classList.remove("hidden");
+            }
           }
           updateSyncBadge();
+          renderAll();
         });
         setMsg($("#fbStatus"), `Конфігурацію Firebase підключено (${cfg.projectId}).`, "ok");
       } catch (err) {
@@ -1299,33 +1712,62 @@
     function formatAuthError(err, fallbackPrefix) {
       const code = err?.code || "";
       const map = {
-        "auth/api-key-not-valid": "API-ключ не прийнято Google Identity Toolkit. Перевірте ключ у Google Cloud Credentials.",
+        "auth/api-key-not-valid": "API-ключ не прийнято Google.",
         "auth/invalid-credential": "Невірний email або пароль.",
-        "auth/user-not-found": "Користувача не знайдено. Натисніть «Зареєструватися».",
+        "auth/user-not-found": "Користувача не знайдено.",
         "auth/wrong-password": "Невірний пароль.",
-        "auth/email-already-in-use": "Цей email уже зареєстровано. Натисніть «Увійти».",
-        "auth/invalid-email": "Некоректний формат електронної пошти.",
+        "auth/email-already-in-use": "Цей email уже зареєстровано.",
+        "auth/invalid-email": "Некоректний формат email.",
         "auth/weak-password": "Пароль має містити щонайменше 6 символів.",
-        "auth/operation-not-allowed": "Увімкніть Email/Password у Firebase Authentication.",
-        "auth/network-request-failed": "Мережева помилка або блокування запиту браузером/розширенням."
+        "auth/network-request-failed": "Мережева помилка."
       };
-      return map[code] || `${fallbackPrefix}: ${err?.message || code || "невідома помилка"}`;
+      return map[code] || `${fallbackPrefix}: ${err?.message || code}`;
     }
 
-    // === UI Events ===
+    // === Події UI ===
     $("#inpDate").value = new Date().toISOString().slice(0, 10);
     $("#tariffDay").value = tariffs.day;
     $("#tariffNight").value = tariffs.night;
+    $("#budgetLimit").value = prefs.budget;
+    $("#reminderDays").value = prefs.reminderDays;
 
-    ["inpDate", "inpDay", "inpNight"].forEach((id) => {
-      $(`#${id}`).addEventListener("input", updateLivePreview);
-    });
-
+    ["inpDate", "inpDay", "inpNight"].forEach((id) => $(`#${id}`).addEventListener("input", updateLivePreview));
     $("#btnCancelEdit").addEventListener("click", cancelEdit);
 
+    // Стиснення фото лічильника
+    $("#inpPhoto").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 640;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          currentPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.65);
+          $("#photoPreview").src = currentPhotoDataUrl;
+          $("#photoPreview").classList.remove("hidden");
+          $("#btnRemovePhoto").classList.remove("hidden");
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    $("#btnRemovePhoto").addEventListener("click", () => {
+      currentPhotoDataUrl = null;
+      $("#inpPhoto").value = "";
+      $("#photoPreview").classList.add("hidden");
+      $("#btnRemovePhoto").classList.add("hidden");
+    });
+
+    // Тема
     const savedTheme = localStorage.getItem(LS_THEME);
     if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
-
     $("#themeToggle").addEventListener("click", () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
@@ -1333,6 +1775,7 @@
       renderAll();
     });
 
+    // Навігація
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
@@ -1342,94 +1785,118 @@
       });
     });
 
-    $("#chartModeIntervals").addEventListener("click", () => {
-      chartMode = "intervals";
-      $("#chartModeIntervals").classList.add("active");
-      $("#chartModeMonths").classList.remove("active");
-      renderAll();
+    // Режими графіка
+    [
+      ["chartModeIntervals", "intervals"],
+      ["chartModeAvg", "avg"],
+      ["chartModeMonths", "months"]
+    ].forEach(([id, mode]) => {
+      $(`#${id}`).addEventListener("click", () => {
+        chartMode = mode;
+        document.querySelectorAll(".seg button").forEach((b) => b.classList.remove("active"));
+        $(`#${id}`).classList.add("active");
+        renderAll();
+      });
     });
 
-    $("#chartModeMonths").addEventListener("click", () => {
-      chartMode = "months";
-      $("#chartModeMonths").classList.add("active");
-      $("#chartModeIntervals").classList.remove("active");
-      renderAll();
-    });
+    // Друк / PDF
+    $("#btnPrintPdf").addEventListener("click", () => window.print());
+    $("#btnPrintArchive").addEventListener("click", () => window.print());
 
+    // Збереження заміру
     $("#readingForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const date = $("#inpDate").value;
       const day = parseFloat($("#inpDay").value);
       const night = parseFloat($("#inpNight").value);
-      if (!date || Number.isNaN(day) || Number.isNaN(night)) return;
+      if (!date || !Number.isFinite(day) || !Number.isFinite(night) || day < 0 || night < 0) {
+        setMsg($("#formStatus"), "Введіть коректні невід'ємні показники.", "err");
+        return;
+      }
 
       const prevCandidates = readings.filter((r) => r.date < date).sort((a, b) => a.date.localeCompare(b.date));
       const prev = prevCandidates[prevCandidates.length - 1];
       if (prev && (day < prev.day || night < prev.night)) {
-        const proceed = await showConfirm(
-          "Показник менший за попередній",
-          `Ви ввели значення, менші за попередній замір (${prev.date}). Зберегти все одно?`
-        );
+        const proceed = await showConfirm("Показник менший за попередній", `Введено значення, менші за ${prev.date}. Зберегти все одно?`);
         if (!proceed) return;
       }
 
       try {
-        await saveReading({ date, day, night, tDay: tariffs.day, tNight: tariffs.night });
-        cancelEdit();
-        setMsg($("#formStatus"), `✅ Замір за ${date} збережено.`, "ok");
+        const rec = { date, day, night, tDay: tariffs.day, tNight: tariffs.night };
+        if (currentPhotoDataUrl) rec.photo = currentPhotoDataUrl;
+        const ok = await saveReading(rec);
+        if (ok) {
+          cancelEdit();
+          setMsg($("#formStatus"), `✅ Замір за ${date} збережено.`, "ok");
+        }
       } catch (err) {
         setMsg($("#formStatus"), `Помилка збереження: ${err.message}`, "err");
       }
     });
 
+    // Налаштування
     $("#btnSaveTariffs").addEventListener("click", async () => {
       const day = parseFloat($("#tariffDay").value);
       const night = parseFloat($("#tariffNight").value);
-      if (Number.isNaN(day) || Number.isNaN(night)) return;
+      const budget = parseFloat($("#budgetLimit").value);
+      const reminderDays = parseInt($("#reminderDays").value, 10);
+      if (!Number.isFinite(day) || !Number.isFinite(night) || !Number.isFinite(budget) || !Number.isFinite(reminderDays)) return;
       try {
-        await saveTariffs({ day, night });
-        setMsg($("#tariffStatus"), "Тарифи оновлено.", "ok");
+        await saveSettings({ day, night }, { budget, reminderDays });
+        setMsg($("#tariffStatus"), "Налаштування оновлено.", "ok");
       } catch (err) {
         setMsg($("#tariffStatus"), `Помилка: ${err.message}`, "err");
       }
     });
 
+    // Створення запрошення
+    $("#btnCreateInvite").addEventListener("click", async () => {
+      if (!db || !currentUser || userRole !== "admin") return;
+      const token = Array.from(crypto.getRandomValues(new Uint8Array(12))).map((b) => b.toString(16).padStart(2, "0")).join("");
+      const now = Date.now();
+      const expiresAt = new Date(now + 86400000).toISOString();
+      try {
+        await setDoc(doc(db, "energy_invites", token), {
+          token,
+          createdBy: currentUser.email,
+          createdAt: new Date(now).toISOString(),
+          expiresAt,
+          used: false
+        });
+        const link = `${window.location.origin}${window.location.pathname}?invite=${token}`;
+        $("#inviteLinkOutput").value = link;
+        $("#inviteBox").classList.remove("hidden");
+        setMsg($("#membersStatus"), "Запрошення створено. Діє 24 години.", "ok");
+      } catch (err) {
+        setMsg($("#membersStatus"), `Помилка створення: ${err.message}`, "err");
+      }
+    });
+
+    $("#btnCopyInvite").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("#inviteLinkOutput").value);
+        setMsg($("#membersStatus"), "Посилання скопійовано.", "ok");
+      } catch {
+        setMsg($("#membersStatus"), "Виділіть і скопіюйте посилання вручну.");
+      }
+    });
+
+    // Авторизація
     $("#btnLogin").addEventListener("click", async () => {
       if (!auth) return;
-      const email = $("#authEmail").value.trim();
-      const password = $("#authPassword").value;
-      if (!email || !password) {
-        setMsg($("#authStatus"), "Введіть email та пароль.", "err");
-        return;
-      }
-      $("#btnLogin").disabled = true;
-      setMsg($("#authStatus"), "Виконуємо вхід...");
       try {
-        await signInWithEmailAndPassword(auth, email, password);
+        await signInWithEmailAndPassword(auth, $("#authEmail").value.trim(), $("#authPassword").value);
       } catch (err) {
         setMsg($("#authStatus"), formatAuthError(err, "Помилка входу"), "err");
-      } finally {
-        $("#btnLogin").disabled = false;
       }
     });
 
     $("#btnRegister").addEventListener("click", async () => {
       if (!auth) return;
-      const email = $("#authEmail").value.trim();
-      const password = $("#authPassword").value;
-      if (!email || password.length < 6) {
-        setMsg($("#authStatus"), "Вкажіть коректний email і пароль (від 6 символів).", "err");
-        return;
-      }
-      $("#btnRegister").disabled = true;
-      setMsg($("#authStatus"), "Створюємо акаунт...");
       try {
-        await createUserWithEmailAndPassword(auth, email, password);
-        setMsg($("#authStatus"), "Акаунт створено. Вхід виконано.", "ok");
+        await createUserWithEmailAndPassword(auth, $("#authEmail").value.trim(), $("#authPassword").value);
       } catch (err) {
         setMsg($("#authStatus"), formatAuthError(err, "Помилка реєстрації"), "err");
-      } finally {
-        $("#btnRegister").disabled = false;
       }
     });
 
@@ -1439,9 +1906,8 @@
     });
 
     $("#btnSaveFirebase").addEventListener("click", async () => {
-      const raw = $("#firebaseConfigInput").value.trim();
       try {
-        const cfg = normalizeConfig(JSON.parse(raw));
+        const cfg = normalizeConfig(JSON.parse($("#firebaseConfigInput").value.trim()));
         if (!cfg.apiKey || !cfg.projectId) throw new Error("Не вистачає apiKey або projectId.");
         localStorage.removeItem(LS_FB_CLEARED);
         localStorage.setItem(LS_FB_CONFIG, JSON.stringify(cfg));
@@ -1470,11 +1936,7 @@
     }
 
     $("#btnExportJson").addEventListener("click", () => {
-      downloadFile(
-        `energy_ogorodnya_${new Date().toISOString().slice(0, 10)}.json`,
-        JSON.stringify({ tariffs, readings }, null, 2),
-        "application/json"
-      );
+      downloadFile(`energy_ogorodnya_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ tariffs, prefs, readings }, null, 2), "application/json");
       setMsg($("#exportStatus"), "JSON експортовано.", "ok");
     });
 
@@ -1482,7 +1944,6 @@
       const rows = computeIntervals().map((it) =>
         [it.date, it.day, it.night, it.days, it.dDay.toFixed(2), it.dNight.toFixed(2), it.tDay, it.tNight, it.cost.toFixed(2)].join(";")
       );
-      // BOM-маркер \uFEFF для коректного відкриття кирилиці в Microsoft Excel
       downloadFile(
         `energy_ogorodnya_${new Date().toISOString().slice(0, 10)}.csv`,
         "\uFEFFДата;1.8.1 (День);1.8.2 (Ніч);Днів;Δ День;Δ Ніч;Тариф День;Тариф Ніч;Сума (грн)\n" + rows.join("\n"),
@@ -1491,31 +1952,42 @@
       setMsg($("#exportStatus"), "CSV експортовано.", "ok");
     });
 
+    // Імпорт JSON з валідацією та лімітом пакетів Firestore
     $("#importJsonFile").addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
         const data = JSON.parse(await file.text());
+        const seen = new Set();
         const validReadings = Array.isArray(data.readings)
-          ? data.readings.filter((r) => r.date && typeof r.day === "number" && typeof r.night === "number")
+          ? data.readings.filter((r) => {
+              if (!r || typeof r.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return false;
+              if (!isNum(r.day) || !isNum(r.night) || r.day < 0 || r.night < 0) return false;
+              if (seen.has(r.date)) return false;
+              seen.add(r.date);
+              return true;
+            })
           : [];
-        const hasValidTariffs = data.tariffs && typeof data.tariffs.day === "number" && typeof data.tariffs.night === "number";
+
+        const hasValidTariffs = data.tariffs && isNum(data.tariffs.day) && isNum(data.tariffs.night);
 
         if (db && currentUser) {
-          const batch = writeBatch(db);
-          for (const r of validReadings) {
-            batch.set(doc(db, "energy_readings", r.date), {
-              date: r.date,
-              day: r.day,
-              night: r.night,
-              ...(typeof r.tDay === "number" ? { tDay: r.tDay } : {}),
-              ...(typeof r.tNight === "number" ? { tNight: r.tNight } : {})
-            });
+          const CHUNK = 400;
+          for (let i = 0; i < validReadings.length; i += CHUNK) {
+            const batch = writeBatch(db);
+            for (const r of validReadings.slice(i, i + CHUNK)) {
+              batch.set(doc(db, "energy_readings", r.date), {
+                date: r.date,
+                day: r.day,
+                night: r.night,
+                ...(isNum(r.tDay) ? { tDay: r.tDay } : {}),
+                ...(isNum(r.tNight) ? { tNight: r.tNight } : {}),
+                ...(typeof r.photo === "string" ? { photo: r.photo } : {})
+              });
+            }
+            await batch.commit();
           }
-          if (hasValidTariffs) {
-            batch.set(doc(db, "energy_settings", "tariffs"), data.tariffs);
-          }
-          await batch.commit();
+          if (hasValidTariffs) await setDoc(doc(db, "energy_settings", "tariffs"), data.tariffs);
         } else {
           for (const r of validReadings) {
             const idx = readings.findIndex((x) => x.date === r.date);
@@ -1526,22 +1998,20 @@
           saveLocal();
           renderAll();
         }
-        setMsg($("#exportStatus"), "Імпорт завершено.", "ok");
+        setMsg($("#exportStatus"), `Імпорт завершено (${validReadings.length} записів).`, "ok");
       } catch (err) {
         setMsg($("#exportStatus"), `Помилка імпорту: ${err.message}`, "err");
       }
       e.target.value = "";
     });
 
-    // Startup
+    // Старт
     const isCleared = localStorage.getItem(LS_FB_CLEARED) === "1";
     const savedFb = loadJson(LS_FB_CONFIG, null);
     const activeFb = savedFb ? normalizeConfig(savedFb) : (!isCleared ? DEFAULT_FB_CONFIG : null);
 
     if (activeFb) {
-      if (savedFb && savedFb.apiKey === LEGACY_BROKEN_API_KEY) {
-        localStorage.setItem(LS_FB_CONFIG, JSON.stringify(activeFb));
-      }
+      if (savedFb && savedFb.apiKey === LEGACY_BROKEN_API_KEY) localStorage.setItem(LS_FB_CONFIG, JSON.stringify(activeFb));
       $("#firebaseConfigInput").value = JSON.stringify(activeFb, null, 2);
       initFirebase(activeFb);
     }
