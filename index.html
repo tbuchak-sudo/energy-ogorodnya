@@ -610,7 +610,8 @@
       doc,
       setDoc,
       deleteDoc,
-      onSnapshot
+      onSnapshot,
+      writeBatch
     } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
     const LS_READINGS = "energy_ogorodnya_readings";
@@ -620,7 +621,7 @@
     const LS_THEME = "energy_ogorodnya_theme";
 
     const DEFAULT_FB_CONFIG = {
-      apiKey: "AIzaSyCUaizC_-lR-ubC4NV43Pdg6mKq0xH12fY",
+      apiKey: "AIzaSyCUaizC_-lR-ubC4NV43Pdg6mKqOxH12fY",
       authDomain: "energy-ogorodnya-20b.firebaseapp.com",
       projectId: "energy-ogorodnya-20b",
       storageBucket: "energy-ogorodnya-20b.firebasestorage.app",
@@ -628,6 +629,8 @@
       appId: "1:975112067474:web:6862eb915b3153702a094b",
       measurementId: "G-9BD93MEENF"
     };
+
+    const LEGACY_BROKEN_API_KEY = "AIzaSyCUaizC_-lR-ubC4NV43Pdg6mKq0xH12fY";
 
     let readings = loadJson(LS_READINGS, []);
     let tariffs = loadJson(LS_TARIFFS, { day: 4.32, night: 2.16 });
@@ -657,6 +660,9 @@
       if (typeof cfg.apiKey === "string") cfg.apiKey = cfg.apiKey.trim();
       if (typeof cfg.projectId === "string") cfg.projectId = cfg.projectId.trim();
       if (typeof cfg.authDomain === "string") cfg.authDomain = cfg.authDomain.trim();
+      if (cfg.apiKey === LEGACY_BROKEN_API_KEY) {
+        cfg.apiKey = DEFAULT_FB_CONFIG.apiKey;
+      }
       return cfg;
     }
 
@@ -1142,15 +1148,31 @@
       if (!file) return;
       try {
         const data = JSON.parse(await file.text());
-        if (Array.isArray(data.readings)) {
-          for (const r of data.readings) {
-            if (r.date && typeof r.day === "number" && typeof r.night === "number") {
-              await saveReading({ date: r.date, day: r.day, night: r.night });
-            }
+        const validReadings = Array.isArray(data.readings)
+          ? data.readings.filter((r) => r.date && typeof r.day === "number" && typeof r.night === "number")
+          : [];
+        const hasValidTariffs = data.tariffs && typeof data.tariffs.day === "number" && typeof data.tariffs.night === "number";
+
+        if (db && currentUser) {
+          const batch = writeBatch(db);
+          for (const r of validReadings) {
+            batch.set(doc(db, "energy_readings", r.date), { date: r.date, day: r.day, night: r.night });
           }
-        }
-        if (data.tariffs && typeof data.tariffs.day === "number" && typeof data.tariffs.night === "number") {
-          await saveTariffs(data.tariffs);
+          if (hasValidTariffs) {
+            batch.set(doc(db, "energy_settings", "tariffs"), data.tariffs);
+          }
+          await batch.commit();
+        } else {
+          for (const r of validReadings) {
+            const idx = readings.findIndex((x) => x.date === r.date);
+            if (idx >= 0) readings[idx] = { date: r.date, day: r.day, night: r.night };
+            else readings.push({ date: r.date, day: r.day, night: r.night });
+          }
+          if (hasValidTariffs) {
+            tariffs = data.tariffs;
+          }
+          saveLocal();
+          renderAll();
         }
         setMsg($("#exportStatus"), "Імпорт завершено.", "ok");
       } catch (err) {
@@ -1162,9 +1184,12 @@
     // Startup
     const isCleared = localStorage.getItem(LS_FB_CLEARED) === "1";
     const savedFb = loadJson(LS_FB_CONFIG, null);
-    const activeFb = savedFb || (!isCleared ? DEFAULT_FB_CONFIG : null);
+    const activeFb = savedFb ? normalizeConfig(savedFb) : (!isCleared ? DEFAULT_FB_CONFIG : null);
 
     if (activeFb) {
+      if (savedFb && savedFb.apiKey === LEGACY_BROKEN_API_KEY) {
+        localStorage.setItem(LS_FB_CONFIG, JSON.stringify(activeFb));
+      }
       $("#firebaseConfigInput").value = JSON.stringify(activeFb, null, 2);
       initFirebase(activeFb);
     }
